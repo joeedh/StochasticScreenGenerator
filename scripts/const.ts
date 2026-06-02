@@ -347,7 +347,10 @@ function gen_soff_variants(soff: number[][]): number[][][] {
   return ret;
 }
 
-var get_searchoff_norand = function get_searchoff_norand(n: number, noreport?: boolean): number[][] {
+var get_searchoff_norand = function get_searchoff_norand(
+  n: number,
+  noreport?: boolean
+): number[][] {
   if (_search_offs[n] != undefined) {
     var variants = _search_offs[n];
     return variants[0];

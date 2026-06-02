@@ -251,7 +251,7 @@ let SPHGenerator = class SPHGenerator extends iface.MaskGenerator {
     return false;
   }
 
-  reset(dimen: number, appstate, mask_image: ImageData): void {
+  reset(dimen: number, appstate: AppState, mask_image: ImageData): void {
     super.reset(dimen, appstate, mask_image);
 
     this.dimen = dimen;

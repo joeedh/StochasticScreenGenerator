@@ -1,5 +1,7 @@
 import * as util from "./util.js";
 import * as sinterface from "./interface.js";
+import type { AppState } from "./app.js";
+import type { UI } from "./ui.js";
 import * as cconst from "./const.js";
 var Class = util.Class;
 var MaskGenerator = sinterface.MaskGenerator;
@@ -130,7 +132,14 @@ class BayerGenerator extends MaskGenerator {
       maxgen = Math.max(maxgen, gen + 1);
     }
 
-    function recurse(minx: number, miny: number, maxx: number, maxy: number, depth: number, gen: number) {
+    function recurse(
+      minx: number,
+      miny: number,
+      maxx: number,
+      maxy: number,
+      depth: number,
+      gen: number
+    ) {
       var pi = ps.length / PTOT;
 
       if (maxx - minx < 1.0 / dimen || depth > 29) return;

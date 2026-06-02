@@ -1,6 +1,8 @@
 import * as util from "./util.js";
 import * as cconst from "./const.js";
 import * as sinterface from "./interface.js";
+import type { AppState } from "./app.js";
+import type { UI } from "./ui.js";
 import * as vectormath from "./vectormath.js";
 import * as kdtree from "./kdtree.js";
 import * as darts from "./darts.js";
@@ -355,7 +357,7 @@ var VoidClusterGenerator = class VoidClusterGenerator extends MaskGenerator {
     redraw_all();
   }
 
-  reset(dimen: number, appstate, mask_image: ImageData) {
+  reset(dimen: number, appstate: AppState, mask_image: ImageData) {
     super.reset(dimen, appstate, mask_image);
 
     this.hscale = this.hlvl = this.gen = this.maxgen = this.totfilled = 0;

@@ -1,6 +1,8 @@
 import * as util from "./util.js";
 import * as vectormath from "./vectormath.js";
 import * as sinterface from "./interface.js";
+import type { AppState } from "./app.js";
+import type { UI } from "./ui.js";
 import * as cconst from "./const.js";
 let config = {
   NUM_TILES: 5,
@@ -42,7 +44,7 @@ let TileOptGenerator = class TileOptGenerator extends sinterface.MaskGenerator {
     panel2.slider("TEST_TILES", "Test Tiles", 5, 1, 35, 1, true);
   }
 
-  reset(size: number, appstate, mask_image: ImageData) {
+  reset(size: number, appstate: AppState, mask_image: ImageData) {
     super.reset(size, appstate, mask_image);
 
     this.dimen = size;

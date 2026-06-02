@@ -150,7 +150,14 @@ let MaskPoint = class MaskPoint {
   min: number;
   max: number;
 
-  constructor(startx?: number, starty?: number, id?: number, gen?: number, r?: number, curvetype?: number) {
+  constructor(
+    startx?: number,
+    starty?: number,
+    id?: number,
+    gen?: number,
+    r?: number,
+    curvetype?: number
+  ) {
     this.startx = startx;
     this.starty = starty;
     this.id = id;

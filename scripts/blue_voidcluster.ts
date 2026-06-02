@@ -1,6 +1,8 @@
 import * as util from "./util.js";
 import * as cconst from "./const.js";
 import * as sinterface from "./interface.js";
+import type { AppState } from "./app.js";
+import type { UI } from "./ui.js";
 import * as fft from "./fft.js";
 import type { MaskConfig } from "./interface.js";
 var Class = util.Class;
@@ -185,7 +187,7 @@ var BlueVCGenerator = class BlueVCGenerator extends MaskGenerator {
     }
   }
 
-  reset(size: number, appstate, mask_image: ImageData) {
+  reset(size: number, appstate: AppState, mask_image: ImageData) {
     super.reset(size, appstate, mask_image);
 
     util.seed(0);

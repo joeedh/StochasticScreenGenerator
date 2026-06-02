@@ -1,6 +1,8 @@
 import * as util from "./util.js";
 import * as cconst from "./const.js";
 import * as sinterface from "./interface.js";
+import type { AppState } from "./app.js";
+import type { UI } from "./ui.js";
 import * as fft from "./fft.js";
 import * as presets from "./presets.js";
 import * as ui from "./ui.js";
@@ -610,7 +612,7 @@ var DartsGenerator = class DartsGenerator extends MaskGenerator {
     //console.log("cells:", this.cells.length/CTOT);
   }
 
-  reset(size: number, appstate, mask_image: ImageData): void {
+  reset(size: number, appstate: AppState, mask_image: ImageData): void {
     super.reset(size, appstate, mask_image);
 
     this._t = 0;

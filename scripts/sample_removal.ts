@@ -1,17 +1,19 @@
 import * as util from "./util.js";
 import * as cconst from "./const.js";
 import * as sinterface from "./interface.js";
+import type { AppState } from "./app.js";
+import type { UI } from "./ui.js";
 var Class = util.Class;
 var MaskGenerator = sinterface.MaskGenerator;
 
 class RemovalGenerator extends MaskGenerator {
-  constructor(appstate?: any) {
+  constructor(appstate?: AppState) {
     super(appstate);
   }
 
   step(custom_steps?: number) {}
 
-  reset(appstate?: any) {
+  reset(appstate?: AppState) {
     super.reset(...arguments);
   }
 

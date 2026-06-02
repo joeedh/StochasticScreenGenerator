@@ -1435,7 +1435,7 @@ class GuassianCurve extends CurveTypeData {
       false,
       false,
       (val: number) => {
-        ((this.height = val), this.update(), this.redraw());
+        (this.height = val), this.update(), this.redraw();
       }
     );
     this.uidata.oslider = gui.slider(
@@ -1448,7 +1448,7 @@ class GuassianCurve extends CurveTypeData {
       false,
       false,
       (val: number) => {
-        ((this.offset = val), this.update(), this.redraw());
+        (this.offset = val), this.update(), this.redraw();
       }
     );
     this.uidata.dslider = gui.slider(
@@ -1461,7 +1461,7 @@ class GuassianCurve extends CurveTypeData {
       false,
       false,
       (val: number) => {
-        ((this.deviation = val), this.update(), this.redraw());
+        (this.deviation = val), this.update(), this.redraw();
       }
     );
   }
@@ -2409,12 +2409,12 @@ class UI {
     defaultval?: number | string,
     callback?: (val: any) => void
   ) {
-    if (typeof path === 'string') {
-      path = new ObjectPath(path)
+    if (typeof path === "string") {
+      path = new ObjectPath(path);
     }
 
     var id = name.replace(/ /g, "_");
-    
+
     var iface = {} as any;
     var this2 = this;
     var is_num = false;
@@ -2537,7 +2537,7 @@ class UI {
     do_redraw?: boolean,
     callback?: (val: number) => void
   ) {
-    path = path && typeof path === 'string' ? new ObjectPath(path) : undefined;
+    path = path && typeof path === "string" ? new ObjectPath(path) : undefined;
     var id = name.replace(/ /g, "_");
 
     var iface = {} as any;

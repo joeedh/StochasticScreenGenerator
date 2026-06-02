@@ -1,6 +1,8 @@
 import * as util from "./util.js";
 import * as cconst from "./const.js";
 import * as sinterface from "./interface.js";
+import type { AppState } from "./app.js";
+import type { UI } from "./ui.js";
 import * as fft from "./fft.js";
 var Class = util.Class;
 var MaskGenerator = sinterface.MaskGenerator;
@@ -91,7 +93,7 @@ var Darts2Generator = class Darts2Generator extends MaskGenerator {
     g.stroke();
   }
 
-  reset(size: number, appstate, mask_image: ImageData): void {
+  reset(size: number, appstate: AppState, mask_image: ImageData): void {
     super.reset(size, appstate, mask_image);
 
     let cf = this.config;
