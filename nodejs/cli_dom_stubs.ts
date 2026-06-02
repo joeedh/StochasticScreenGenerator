@@ -2,14 +2,22 @@
 // scripts/* module, because ESM hoists imports and the shared code reads
 // window/document/HEADLESS_APP at module-evaluation time (e.g. const.js writes
 // config values onto window, app.js branches on window.HEADLESS_APP).
+//
+// The stubs intentionally do not satisfy the real DOM lib types, so we install
+// them through a single loosely-typed view of the global object.
+const g = globalThis as unknown as Record<string, any>;
 
-global.redraw_all = () => {};
+g.redraw_all = () => {};
 
-global.window = global;
-global.self = global;
+g.window = globalThis;
+g.self = globalThis;
 
-global.ImageData = class ImageData {
-  constructor(width, height) {
+g.ImageData = class ImageData {
+  data: Uint8Array;
+  width: number;
+  height: number;
+
+  constructor(width: number, height: number) {
     this.data = new Uint8Array(width * height * 4);
     this.width = width;
     this.height = height;
@@ -17,7 +25,7 @@ global.ImageData = class ImageData {
 };
 
 // minimal document stub for the dat.gui / curve code that loads at import time
-global.document = {
+g.document = {
   _makeNullDOMNode: () => {
     return {
       appendChild: () => {},
@@ -29,21 +37,23 @@ global.document = {
   createElement: () => {
     return {};
   },
-  getElementsByTagName: (tag) => {
+  getElementsByTagName: (tag: string) => {
     if (tag === "script") return [];
-    return [document._makeNullDOMNode()];
+    return [g.document._makeNullDOMNode()];
   },
 };
 
 // an appstate stub (report() logging)
-global._appstate = {
+g._appstate = {
   _no_reports: false,
-  report() {
+  report(...args: unknown[]) {
     if (this._no_reports) return;
     let s = "";
-    for (let i = 0; i < arguments.length; i++) s += arguments[i] + " ";
+    for (let i = 0; i < args.length; i++) s += args[i] + " ";
     console.log(s);
   },
 };
 
-window.HEADLESS_APP = true;
+g.HEADLESS_APP = true;
+
+export {};

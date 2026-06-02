@@ -1,20 +1,46 @@
-let CommandTypes = new Set(["STRING", "PATH", "BOOL", "INT", "FLOAT", "ENUM", "CMD"]);
+// Tiny command-line / config parser for the CLI. Converted from the original
+// CommonJS `exports.X = class` form to ES modules.
 
-let numre = /[0-9a-fxfeEX\.\-]/;
+type ArgType = "STRING" | "PATH" | "BOOL" | "INT" | "FLOAT" | "ENUM" | "CMD";
 
-function isNumber(s) {
+const CommandTypes = new Set<ArgType>(["STRING", "PATH", "BOOL", "INT", "FLOAT", "ENUM", "CMD"]);
+
+// Config values are intentionally dynamic (CLI flags + loaded JSON), so the bag
+// is keyed loosely.
+type ConfigBag = Record<string, any>;
+type ArgCallback = (val: any) => void;
+
+function isNumber(s: unknown): boolean {
   if (typeof s == "number" || typeof s == "boolean") return true;
 
-  s = s.toLowerCase();
-  if (s.startsWith("0x") || s.startsWith("-0x")) {
+  s = (s as string).toLowerCase();
+  if ((s as string).startsWith("0x") || (s as string).startsWith("-0x")) {
     return true;
   }
 
-  return !isNaN(parseFloat(s));
+  return !isNaN(parseFloat(s as string));
 }
 
-let CommandArg = (exports.CommandArg = class CommandArg {
-  constructor(key, type, help, defaultval, cb, short) {
+class CommandArg {
+  help: string;
+  key: string;
+  type: ArgType;
+  cb: ArgCallback | undefined;
+  user_set: boolean;
+  defaultval: any;
+  _trigger: number | boolean;
+  not_in_json: boolean;
+  not_in_config_list: boolean;
+  short: string | undefined;
+
+  constructor(
+    key: string,
+    type: ArgType,
+    help: string,
+    defaultval?: any,
+    cb?: ArgCallback,
+    short?: string
+  ) {
     this.help = help;
     this.key = key;
     this.type = type;
@@ -27,12 +53,12 @@ let CommandArg = (exports.CommandArg = class CommandArg {
     this.short = short;
   }
 
-  callback(cb) {
+  callback(cb: ArgCallback): this {
     this.cb = cb;
     return this;
   }
 
-  process(val, parser) {
+  process(val: any, parser: CommandParse): any {
     if (this.type == "STRING" || this.type == "PATH") {
       val = parser.templateReplace(val);
     }
@@ -40,24 +66,33 @@ let CommandArg = (exports.CommandArg = class CommandArg {
     return val;
   }
 
-  shortkey(key) {
+  shortkey(key: string): this {
     this.short = key;
     return this;
   }
 
-  notInJSON() {
+  notInJSON(): this {
     this.not_in_json = true;
     return this;
   }
 
-  notInCfgList() {
+  notInCfgList(): this {
     this.not_in_config_list = true;
     return this;
   }
-});
+}
 
-let CommandEnum = (exports.CommandEnum = class CommandEnum extends CommandArg {
-  constructor(enumdef, key, help, defaultval, cb, short) {
+class CommandEnum extends CommandArg {
+  enumdef: Record<string, number>;
+
+  constructor(
+    enumdef: Record<string, number>,
+    key: string,
+    help: string,
+    defaultval?: any,
+    cb?: ArgCallback,
+    short?: string
+  ) {
     super(key, "ENUM", help, defaultval, cb, short);
 
     this.enumdef = enumdef;
@@ -67,10 +102,10 @@ let CommandEnum = (exports.CommandEnum = class CommandEnum extends CommandArg {
     //}
   }
 
-  process(val, parser) {
+  process(val: any, parser: CommandParse): any {
     if (!(val in this.enumdef)) {
-      let keys = [];
-      for (let k in this.enumdef) {
+      const keys = [];
+      for (const k in this.enumdef) {
         keys.push(k);
       }
 
@@ -79,10 +114,16 @@ let CommandEnum = (exports.CommandEnum = class CommandEnum extends CommandArg {
 
     return this.enumdef[val];
   }
-});
+}
 
-let CommandParse = (exports.CommandParse = class CommandParse {
-  constructor(binname) {
+class CommandParse {
+  config: ConfigBag;
+  binname: string;
+  commands: CommandArg[];
+  shortmap: Record<string, CommandArg>;
+  keymap: Record<string, CommandArg>;
+
+  constructor(binname: string) {
     this.config = {};
     this.binname = binname;
     this.commands = [];
@@ -90,27 +131,27 @@ let CommandParse = (exports.CommandParse = class CommandParse {
     this.keymap = {};
   }
 
-  error(msg) {
+  error(msg: string): void {
     console.log(this.printHelp());
     console.log(msg);
     process.exit(-1);
   }
 
-  loadJSON(obj, override_user = false) {
+  loadJSON(obj: string | ConfigBag, override_user = false): this {
     if (typeof obj == "string") {
       obj = JSON.parse(obj);
     }
 
-    for (let key in obj) {
+    for (const key in obj as ConfigBag) {
       if (!override_user && this.keymap[key] !== undefined && this.keymap[key].user_set) {
         continue;
       }
 
-      this.config[key] = obj[key];
+      this.config[key] = (obj as ConfigBag)[key];
     }
 
-    for (let key in obj) {
-      let cmd = this.keymap[key];
+    for (const key in obj as ConfigBag) {
+      const cmd = this.keymap[key];
 
       if (cmd === undefined) {
         this.error("Unknown configuration key " + key);
@@ -130,8 +171,8 @@ let CommandParse = (exports.CommandParse = class CommandParse {
     return this;
   }
 
-  templateReplace(s) {
-    function escape(key) {
+  templateReplace(s: string): string {
+    function escape(key: string): RegExp {
       let ret = "";
 
       for (let i = 0; i < key.length; i++) {
@@ -163,9 +204,9 @@ let CommandParse = (exports.CommandParse = class CommandParse {
       return new RegExp(ret, "g");
     }
 
-    for (let k in this.config) {
-      let v = this.config[k];
-      let key = escape("${" + k + "}");
+    for (const k in this.config) {
+      const v = this.config[k];
+      const key = escape("${" + k + "}");
 
       s = s.replace(key, "" + v);
     }
@@ -173,10 +214,10 @@ let CommandParse = (exports.CommandParse = class CommandParse {
     return s;
   }
 
-  makeJSON() {
-    let obj = {};
+  makeJSON(): string {
+    const obj: ConfigBag = {};
 
-    for (let cmd of this.commands) {
+    for (const cmd of this.commands) {
       if (cmd.not_in_json) continue;
       if (cmd.type == "CMD" || cmd.defaultval === undefined) continue;
 
@@ -186,8 +227,8 @@ let CommandParse = (exports.CommandParse = class CommandParse {
     return JSON.stringify(obj, undefined, 2);
   }
 
-  parseCmdLine(args) {
-    let args2 = [];
+  parseCmdLine(args: string[]): boolean {
+    const args2 = [];
 
     //fix things like splitting apart --arg=bleh (as opposed to --arg = bleh)
     //etc
@@ -199,9 +240,9 @@ let CommandParse = (exports.CommandParse = class CommandParse {
       }
 
       if (a.match("=")) {
-        a = a.split("=");
-        args2.push(a[0]);
-        args2.push(a[1]);
+        const parts = a.split("=");
+        args2.push(parts[0]);
+        args2.push(parts[1]);
       } else {
         args2.push(a);
       }
@@ -211,14 +252,15 @@ let CommandParse = (exports.CommandParse = class CommandParse {
     let error = false;
 
     for (let i = 0; i < args.length; i++) {
-      let key, cmd;
+      let key;
+      let cmd;
 
       if (args[i].startsWith("--")) {
         key = args[i].slice(2, args[i].length);
         cmd = this.keymap[key];
 
         if (cmd === undefined) {
-          this.error("Unknown argument", args[i]);
+          this.error("Unknown argument " + args[i]);
           error = true;
           continue;
         }
@@ -227,12 +269,12 @@ let CommandParse = (exports.CommandParse = class CommandParse {
         cmd = this.shortmap[key];
 
         if (cmd === undefined) {
-          this.error("Unknown argument", args[i]);
+          this.error("Unknown argument " + args[i]);
           error = true;
           continue;
         }
       } else {
-        this.error("Unknown argument", args[i]);
+        this.error("Unknown argument " + args[i]);
         error = true;
         continue;
       }
@@ -249,13 +291,13 @@ let CommandParse = (exports.CommandParse = class CommandParse {
       }
     }
 
-    for (let cmd of this.commands) {
+    for (const cmd of this.commands) {
       if (cmd.type != "CMD" && this.config[cmd.key] !== undefined) {
         this.config[cmd.key] = cmd.process(this.config[cmd.key], this);
       }
     }
 
-    for (let cmd of this.commands) {
+    for (const cmd of this.commands) {
       if (cmd._trigger && cmd.cb) {
         cmd.cb(this.config[cmd.key]);
       }
@@ -264,11 +306,11 @@ let CommandParse = (exports.CommandParse = class CommandParse {
     return error;
   }
 
-  add(cmd) {
+  add(cmd: CommandArg): this {
     this.calcShort(cmd);
     this.commands.push(cmd);
 
-    this.shortmap[cmd.short] = cmd;
+    this.shortmap[cmd.short!] = cmd;
     this.keymap[cmd.key] = cmd;
 
     if (cmd.defaultval !== undefined) {
@@ -278,14 +320,14 @@ let CommandParse = (exports.CommandParse = class CommandParse {
     return this;
   }
 
-  printHelp() {
+  printHelp(): string {
     let s = "\nusage: " + this.binname + " [options]\n\n";
 
-    let args = [];
-    let lines = [];
+    const args = [];
+    const lines = [];
     let maxarg = 0;
 
-    for (let cmd of this.commands) {
+    for (const cmd of this.commands) {
       let help = cmd.help;
       let arg = `--${cmd.key}, -${cmd.short}`;
 
@@ -297,7 +339,7 @@ let CommandParse = (exports.CommandParse = class CommandParse {
 
         help += " Must be one of [";
         let i = 0;
-        for (let k in cmd.enumdef) {
+        for (const k in (cmd as CommandEnum).enumdef) {
           if (i > 0) help += ", ";
           help += k;
           i++;
@@ -312,10 +354,10 @@ let CommandParse = (exports.CommandParse = class CommandParse {
       lines.push(help);
     }
 
-    let indent = maxarg;
+    const indent = maxarg;
 
     for (let i = 0; i < lines.length; i++) {
-      let tab = indent - args[i].length;
+      const tab = indent - args[i].length;
       let line = "";
 
       line += args[i];
@@ -324,10 +366,10 @@ let CommandParse = (exports.CommandParse = class CommandParse {
       }
       line += " : ";
 
-      let words = lines[i].split(/[ \t]/g);
+      const words = lines[i].split(/[ \t]/g);
       let totline = 1;
 
-      for (let w of words) {
+      for (const w of words) {
         if (line.length + w.length + 1 > 79) {
           s += line + "\n";
           line = "";
@@ -349,44 +391,44 @@ let CommandParse = (exports.CommandParse = class CommandParse {
     return s;
   }
 
-  int(key, defaultval, help) {
-    let ret = new CommandArg(key, "INT", help, defaultval);
+  int(key: string, defaultval: number, help: string): CommandArg {
+    const ret = new CommandArg(key, "INT", help, defaultval);
     this.add(ret);
     return ret;
   }
 
-  float(key, defaultval, help) {
-    let ret = new CommandArg(key, "FLOAT", help, defaultval);
+  float(key: string, defaultval: number, help: string): CommandArg {
+    const ret = new CommandArg(key, "FLOAT", help, defaultval);
     this.add(ret);
     return ret;
   }
 
-  bool(key, defaultval, help) {
-    let ret = new CommandArg(key, "BOOL", help, defaultval);
+  bool(key: string, defaultval: boolean, help: string): CommandArg {
+    const ret = new CommandArg(key, "BOOL", help, defaultval);
     this.add(ret);
     return ret;
   }
 
-  command(key, defaultval, help) {
-    let ret = new CommandArg(key, "CMD", help, defaultval);
+  command(key: string, defaultval: any, help: string): CommandArg {
+    const ret = new CommandArg(key, "CMD", help, defaultval);
     this.add(ret);
     return ret;
   }
 
-  path(key, defaultval, help) {
-    let ret = new CommandArg(key, "PATH", help, defaultval);
+  path(key: string, defaultval: string | undefined, help: string): CommandArg {
+    const ret = new CommandArg(key, "PATH", help, defaultval);
     this.add(ret);
     return ret;
   }
 
-  enum(key, enumdef, defaultval, help) {
-    let ret = new CommandEnum(enumdef, key, help, defaultval);
+  enum(key: string, enumdef: Record<string, number>, defaultval: any, help: string): CommandArg {
+    const ret = new CommandEnum(enumdef, key, help, defaultval);
     this.add(ret);
 
     return ret;
   }
 
-  calcShort(cmd) {
+  calcShort(cmd: CommandArg): boolean {
     let short = "";
 
     if (cmd.key.length == 1) {
@@ -408,7 +450,7 @@ let CommandParse = (exports.CommandParse = class CommandParse {
       short = ls[0] + ls[1];
     }
 
-    for (let c of this.commands) {
+    for (const c of this.commands) {
       if (c.short == short) {
         return false;
       }
@@ -418,15 +460,15 @@ let CommandParse = (exports.CommandParse = class CommandParse {
     return true;
   }
 
-  printConfig() {
+  printConfig(): string {
     let s = "Configuration:\n";
-    let keys = [];
-    let vals = [];
+    const keys = [];
+    const vals = [];
     let maxkey = 0;
 
-    for (let k in this.config) {
+    for (const k in this.config) {
       let v = this.config[k];
-      let cmd = this.keymap[k];
+      const cmd = this.keymap[k];
 
       if (cmd === undefined) {
         console.log("ERROR in printConfig(): bad key", k);
@@ -435,32 +477,30 @@ let CommandParse = (exports.CommandParse = class CommandParse {
 
       if (cmd.not_in_config_list) continue;
 
-      if (1) {
-        //v != cmd.defaultval) {
-        keys.push(k);
-        maxkey = Math.max(maxkey, k.length);
+      // (was `if (1)`) always list
+      keys.push(k);
+      maxkey = Math.max(maxkey, k.length);
 
-        if (cmd.type == "PATH" || cmd.type == "STRING") {
-          v = '"' + v + '"';
-        } else if (cmd.type == "ENUM") {
-          let v2 = v;
-          v = "(invalid value)";
+      if (cmd.type == "PATH" || cmd.type == "STRING") {
+        v = '"' + v + '"';
+      } else if (cmd.type == "ENUM") {
+        const v2 = v;
+        v = "(invalid value)";
 
-          for (let k in cmd.enumdef) {
-            if (cmd.enumdef[k] == v2) {
-              v = k;
-            }
+        for (const k2 in (cmd as CommandEnum).enumdef) {
+          if ((cmd as CommandEnum).enumdef[k2] == v2) {
+            v = k2;
           }
-        } else {
-          v = "" + v;
         }
-        vals.push(v);
+      } else {
+        v = "" + v;
       }
+      vals.push(v);
     }
 
-    let indent = maxkey;
+    const indent = maxkey;
     for (let i = 0; i < keys.length; i++) {
-      let tab = indent - keys[i].length;
+      const tab = indent - keys[i].length;
 
       s += "  " + keys[i];
 
@@ -473,4 +513,6 @@ let CommandParse = (exports.CommandParse = class CommandParse {
 
     return s;
   }
-});
+}
+
+export { CommandTypes, CommandArg, CommandEnum, CommandParse };

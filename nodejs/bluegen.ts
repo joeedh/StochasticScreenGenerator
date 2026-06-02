@@ -2,7 +2,7 @@
 // ImageData/HEADLESS_APP that the shared scripts/* modules read at import time).
 import "./cli_dom_stubs.js";
 
-import cparse from "./cmdparse.js";
+import * as cparse from "./cmdparse.js";
 import fs from "node:fs";
 import pngjs from "pngjs";
 
@@ -14,13 +14,16 @@ import * as app from "../scripts/app.js";
 
 const generators = generatorsMod.generators;
 
-function writePNG(image, path) {
-  var PNG = pngjs.PNG;
+// _appstate is the headless stub installed by cli_dom_stubs; treat it loosely.
+const appstate = _appstate as any;
 
-  var newfile = new PNG({ width: image.width, height: image.height });
+function writePNG(image: ImageData, path: string): void {
+  const PNG = pngjs.PNG;
 
-  let d1 = newfile.data,
-    d2 = image.data;
+  const newfile = new PNG({ width: image.width, height: image.height });
+
+  const d1 = newfile.data;
+  const d2 = image.data;
   for (let i = 0; i < d1.length; i++) {
     d1[i] = d2[i];
   }
@@ -33,8 +36,8 @@ function writePNG(image, path) {
     });
 }
 
-function makeOptions() {
-  let options = new cparse.CommandParse("node bluegen.js");
+function makeOptions(): cparse.CommandParse {
+  const options = new cparse.CommandParse("node bluegen.js");
 
   options.enum(
     "generator",
@@ -57,7 +60,7 @@ function makeOptions() {
 
   options.path("output_points", "mask${dimen}.json", "Output point file");
 
-  options.path("gen_csource", "masksrc.c", "Generate C source code").callback((path) => {});
+  options.path("gen_csource", "masksrc.c", "Generate C source code").callback((_path) => {});
 
   options.int("relax", 0, "relax steps");
 
@@ -73,8 +76,8 @@ function makeOptions() {
     .callback(() => {
       console.log(options.printConfig());
 
-      let json = options.makeJSON(undefined);
-      let path = options.config.make_config;
+      const json = options.makeJSON();
+      const path = options.config.make_config;
 
       console.log("writing default configuration to", path);
       fs.writeFileSync(path, json);
@@ -87,19 +90,21 @@ function makeOptions() {
   return options;
 }
 
-function makeGuassianCurve(setting_id) {
-  let curve = new ui.Curve(setting_id);
+function makeGuassianCurve(setting_id: string): ui.Curve {
+  const curve = new ui.Curve(setting_id);
   curve.switchGenerator(ui.CurveTypes.GUASSIAN);
   return curve;
 }
 
-function genMaskConfig(options) {
-  let config = options.config;
-  let cf = new iface.MaskConfig();
+function genMaskConfig(options: cparse.CommandParse): iface.MaskConfig {
+  const config = options.config;
+  const cf = new iface.MaskConfig();
 
   cf.SEED = options.config.seed;
   cf.USE_TONE_CURVE = false;
-  cf.CMYK = false;
+  // CMYK is unused for the single-mask CLI generators (GEN_CMYK_MASK stays
+  // false); the legacy code stored `false` here, preserved via cast.
+  cf.CMYK = false as unknown as number[][];
   cf.GEN_MASK = true;
   cf.FFT_TARGETING = false;
   cf.SPH_CURVE = makeGuassianCurve("SPH_CURVE");
@@ -115,20 +120,20 @@ function genMaskConfig(options) {
   return cf;
 }
 
-function generate(options, mconfig) {
-  let start_time = util.time_ms();
+function generate(options: cparse.CommandParse, mconfig: iface.MaskConfig): void {
+  const start_time = util.time_ms();
 
-  let gen = generators[options.config.generator];
-  gen = new gen(_appstate, true);
+  const GenCls = generators[options.config.generator];
+  const gen = new GenCls(appstate, true);
 
-  let dimen = mconfig.DIMEN;
+  const dimen = mconfig.DIMEN;
 
-  _appstate.generator = gen;
-  _appstate.mask = new ImageData(dimen, dimen);
-  _appstate._no_reports = true;
+  appstate.generator = gen;
+  appstate.mask = new ImageData(dimen, dimen);
+  appstate._no_reports = true;
 
   gen.set_config(mconfig);
-  gen.reset(dimen, _appstate, _appstate.mask, generators);
+  gen.reset(dimen, appstate, appstate.mask, generators);
 
   let last_time = util.time_ms();
 
@@ -150,24 +155,24 @@ function generate(options, mconfig) {
     console.log(`relax step ${i + 1} of ${options.config.relax}`);
   }
 
-  _appstate._no_reports = false;
+  appstate._no_reports = false;
 
   if (options.config.gen_csource) {
-    let path = options.config.gen_csource;
-    let data = app.AppState.prototype.gen_cmatrix.call(_appstate);
+    const path = options.config.gen_csource;
+    const data = (app.AppState.prototype as any).gen_cmatrix.call(appstate);
     fs.writeFileSync(path, data);
     console.log(`wrote ${path}`);
   }
 
   if (options.config.output_points) {
-    let path = options.config.output_points;
-    let points = _appstate.generator.points;
-    let outpoints = [];
+    const path = options.config.output_points;
+    const points = appstate.generator.points;
+    const outpoints = [];
 
     for (let pi = 0; pi < points.length; pi += PTOT) {
-      let x = points[pi],
-        y = points[pi + 1],
-        r = points[pi + PR];
+      const x = points[pi];
+      const y = points[pi + 1];
+      const r = points[pi + PR];
 
       outpoints.push({
         x: x,
@@ -176,7 +181,7 @@ function generate(options, mconfig) {
       });
     }
 
-    let buf = JSON.stringify({
+    const buf = JSON.stringify({
       points: outpoints,
     });
 
@@ -185,10 +190,10 @@ function generate(options, mconfig) {
   }
 
   gen.raster();
-  writePNG(_appstate.mask, options.config.out);
+  writePNG(appstate.mask, options.config.out);
 }
 
-let options = makeOptions();
+const options = makeOptions();
 
 options.parseCmdLine(process.argv.slice(2, process.argv.length));
 if (options.config.config) {
@@ -198,6 +203,6 @@ if (options.config.config) {
 }
 console.log(options.printConfig());
 
-let mconfig = genMaskConfig(options);
+const mconfig = genMaskConfig(options);
 
 generate(options, mconfig);
