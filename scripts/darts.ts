@@ -23,34 +23,32 @@ let config = {
 };
 
 var DartsGenerator = class DartsGenerator extends MaskGenerator {
-  cells: number[] | undefined;
-  cellsize: number | undefined;
+  cells: number[];
+  cellsize: number;
   celldepth: number;
   _colortots: number[];
   totfft: number;
   pass: number;
-  final_r: number | undefined;
+  final_r: number;
   start_r: number;
-  hmul: number | undefined;
-  hsteps: number | undefined;
-  maxgen: number | undefined;
+  hmul: number;
+  hsteps: number;
+  maxgen: number;
   cur: number;
   _t: number;
   _cur: number;
   fft_image: ImageData;
 
-  constructor(appstate, dilute_small_mask?: boolean) {
+  constructor(appstate?: AppState, dilute_small_mask?: boolean) {
     super(appstate, dilute_small_mask);
 
-    this.cells = this.cellsize = undefined;
+    // cells/cellsize/final_r/hmul/hsteps/maxgen are assigned in reset(); they are
+    // declared non-optional, so no undefined-initialization here.
     this.celldepth = 0;
     this._colortots = [0, 0, 0, 0]; //temporary variable
 
     this.totfft = 0;
     this.pass = 0;
-    this.r = this.final_r = undefined;
-    this.hlvl = this.hmul = this.hsteps = undefined;
-    this.maxgen = undefined;
     this.cur = 0;
 
     if (window.RADIUS_CURVE === undefined) {
@@ -58,7 +56,7 @@ var DartsGenerator = class DartsGenerator extends MaskGenerator {
     }
   }
 
-  static build_ui(gui): void {
+  static build_ui(gui: UI): void {
     var panel2 = gui.panel("Dart");
 
     var panel3 = panel2.panel("Radius Curve");
@@ -88,7 +86,7 @@ var DartsGenerator = class DartsGenerator extends MaskGenerator {
     return this.hlvl == this.hsteps;
   }
 
-  max_level(): number | undefined {
+  max_level(): number {
     return this.maxgen;
   }
 
@@ -154,7 +152,7 @@ var DartsGenerator = class DartsGenerator extends MaskGenerator {
       for (let tri = 0; tri < tries; tri++) {
         if (cells.length == 0) break; //should never happen (not implementing full maximal), but still. . .
 
-        var x, y, ci;
+        var x: number, y: number, ci: number;
         var rsqr3 = Math.pow(r * (1.0 + DART_MAX_SPACING), 2.0);
 
         if (SCAN_MODE) {
@@ -187,7 +185,7 @@ var DartsGenerator = class DartsGenerator extends MaskGenerator {
         clrtots[0] = clrtots[1] = clrtots[2] = clrtots[3] = 0.0;
 
         var bad = false;
-        var mindis = undefined;
+        var mindis: number | undefined = undefined;
         var color = 0;
 
         mindis = undefined;

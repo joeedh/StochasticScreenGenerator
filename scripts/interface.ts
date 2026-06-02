@@ -74,9 +74,8 @@ class Mask {
     this.reset(config, config.DIMEN, points);
   }
 
-  report() {
-    //console.log.apply(console, arguments);
-    reportfunc.apply(window, arguments);
+  report(...args: unknown[]) {
+    reportfunc.apply(window, args);
   }
 
   get localpoints() {
@@ -391,7 +390,7 @@ class MaskGenerator {
     this.config = config;
   }
 
-  update_fscale(adaptive: boolean): number {
+  update_fscale(adaptive?: boolean): number {
     var totpoint = this.points.length / PTOT;
 
     if (!adaptive) {
@@ -449,9 +448,8 @@ class MaskGenerator {
   }
 
   //console.log-style function, but without text coloring or anything like that
-  report() {
-    //console.log.apply(console, arguments);
-    reportfunc.apply(window, arguments);
+  report(...args: unknown[]) {
+    reportfunc.apply(window, args);
   }
 
   calc_avg_dis(): number {
@@ -714,8 +712,8 @@ class MaskGenerator {
   }
 
   relax(
-    use_avg_dis: boolean,
-    max_lvl_perc: number,
+    use_avg_dis?: boolean,
+    max_lvl_perc?: number,
     speed: number | undefined = undefined,
     config: MaskConfig | undefined = undefined
   ) {
@@ -975,7 +973,7 @@ class MaskGenerator {
     return false;
   }
 
-  step(custom_steps) {}
+  step(custom_steps?: number, noreport?: number) {}
 
   current_level(): number {
     throw new Error("current_level(): implement me!");
