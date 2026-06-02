@@ -126,13 +126,8 @@ var BlueVCGenerator = class BlueVCGenerator extends MaskGenerator {
     return 0;
   }
 
-  done() {
-    return this.cur >= this.maxpoints;
-  }
-
-  max_level() {
-    return this.maxgen;
-  }
+  // (done()/max_level() were defined twice; the later definitions below win at
+  // runtime, so the earlier dead duplicates were removed.)
 
   draw(g: CanvasRenderingContext2D) {
     super.draw(g);
@@ -268,7 +263,14 @@ var BlueVCGenerator = class BlueVCGenerator extends MaskGenerator {
     let ps = this.points;
 
     let cf = this.config;
-    let pi1, sumw, sumtot, r1, x1, y1, off, searchr;
+    let pi1: number,
+      sumw: number,
+      sumtot: number,
+      r1: number,
+      x1: number,
+      y1: number,
+      off: number[],
+      searchr: number;
     let searchfac = cf.BLUEVC_FILTERWID;
     let bad;
 
