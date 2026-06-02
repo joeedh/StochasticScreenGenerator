@@ -25,7 +25,7 @@ const HNUM = 1;
 const HTOT = 2;
 
 class Histogram extends Float64Array {
-  tot: number | undefined;
+  tot: number;
   min: number | undefined;
   max: number | undefined;
   size: number;
@@ -33,7 +33,7 @@ class Histogram extends Float64Array {
   constructor(size: number) {
     super(size * HTOT);
 
-    this.tot = undefined;
+    this.tot = 0.0;
     this.min = undefined;
     this.max = undefined;
     this.size = size;
@@ -64,7 +64,7 @@ class Histogram extends Float64Array {
       this.min = this.max = f;
     } else {
       this.min = Math.min(this.min * oldtot, f) / this.tot;
-      this.max = Math.max(this.max * oldtot, f) / this.tot;
+      this.max = Math.max(this.max! * oldtot, f) / this.tot;
     }
   }
 
@@ -177,7 +177,7 @@ class Histogram extends Float64Array {
         this.min = this.max = f;
       } else {
         this.min = Math.min(this.min, f);
-        this.max = Math.max(this.max, f);
+        this.max = Math.max(this.max!, f);
       }
     }
   }
@@ -217,7 +217,7 @@ class Histogram extends Float64Array {
       let val = this[i + HVAL] / this.tot;
       hsum += val;
 
-      val = 1.0 - val / this.max;
+      val = 1.0 - val / this.max!;
 
       const y2 = y + val * h;
 

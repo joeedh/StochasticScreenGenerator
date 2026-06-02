@@ -66,7 +66,7 @@ const BlueVCGenerator = class BlueVCGenerator extends MaskGenerator {
   final_r: number;
   _done: boolean;
 
-  constructor(appstate, dilute_small_mask: boolean) {
+  constructor(appstate?: AppState, dilute_small_mask?: boolean) {
     super(appstate, dilute_small_mask);
 
     this.level_r_decay = 1;
@@ -302,10 +302,10 @@ const BlueVCGenerator = class BlueVCGenerator extends MaskGenerator {
       sumtot++;
     };
 
-    let minw = undefined;
-    let minpi = undefined;
-    let minr = undefined;
-    let mingen = undefined;
+    let minw: number | undefined = undefined;
+    let minpi: number | undefined = undefined;
+    let minr: number | undefined = undefined;
+    let mingen: number | undefined = undefined;
     const tree = this.regen_spatial();
     const totpoint = ps.length / PTOT;
     for (let _i = 0; _i < totpoint; _i++) {
@@ -350,7 +350,7 @@ const BlueVCGenerator = class BlueVCGenerator extends MaskGenerator {
       }
 
       if (sumw < 0.0) {
-        throw new Error(sumw);
+        throw new Error("" + sumw);
       }
 
       if (minw === undefined || sumw < minw) {
@@ -371,9 +371,9 @@ const BlueVCGenerator = class BlueVCGenerator extends MaskGenerator {
 
     //console.log("minw", minw, minpi);
 
-    ps[minpi + PDX] = 1;
-    ps[minpi + POGEN] = ps[minpi + PGEN] = mingen; //ps[minpi+PGEN] = this.cur / this.maxpoints;
-    ps[minpi + PR] = minr;
+    ps[minpi! + PDX] = 1;
+    ps[minpi! + POGEN] = ps[minpi! + PGEN] = mingen!; //ps[minpi+PGEN] = this.cur / this.maxpoints;
+    ps[minpi! + PR] = minr!;
 
     this.cur++;
   }

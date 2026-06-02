@@ -154,11 +154,13 @@ const MaskPoint = class MaskPoint {
     r?: number,
     curvetype?: number
   ) {
-    this.startx = startx;
-    this.starty = starty;
-    this.id = id;
-    this.gen = gen;
-    this.r = r;
+    // Fields are populated either here or later by loadJSON(); the `!` keeps the
+    // legacy "undefined until set" runtime behavior while satisfying the types.
+    this.startx = startx!;
+    this.starty = starty!;
+    this.id = id!;
+    this.gen = gen!;
+    this.r = r!;
 
     this.curvetype = curvetype === undefined ? CurveTypes.LINEAR : curvetype;
     this.offsets = [];
@@ -310,9 +312,9 @@ const MaskPoint = class MaskPoint {
     };
   }
 
-  loadJSON(obj): this {
+  loadJSON(obj: Record<string, unknown>): this {
     for (const k in obj) {
-      this[k] = obj[k];
+      (this as Record<string, unknown>)[k] = obj[k];
     }
 
     this.fieldlen = fieldLens[this.curvetype];
@@ -423,7 +425,7 @@ const MaskPoint = class MaskPoint {
 
     let start = 0;
     let end = 0.9999999;
-    let mid;
+    let mid = 0;
 
     for (let i = 0; i < 16; i++) {
       mid = (start + end) * 0.5;
@@ -504,7 +506,7 @@ const PointSet = class PointSet {
   inverse_tone_curve: number[];
 
   constructor(blocksize?: number) {
-    this.blocksize = blocksize;
+    this.blocksize = blocksize!;
     this.points = [];
 
     //evenly spaced piecewise-linear curve to get linear toning
@@ -560,7 +562,8 @@ const PointSet = class PointSet {
         return this;
       }
 
-      const curve = (this.inverse_tone_curve = []);
+      const curve: number[] = [];
+      this.inverse_tone_curve = curve;
 
       for (let i = 0; i < totcurve; i++) {
         const f = decoder.uint16() / 65535;
@@ -598,11 +601,13 @@ const PointSet = class PointSet {
     return encoder;
   }
 
-  loadJSON(obj): void {
+  loadJSON(obj: any): void {
     this.points = obj.points;
     this.blocksize = obj.blocksize;
 
-    for (let i = 0; i < this.points; i++) {
+    // NOTE: legacy bug preserved — `this.points` is an array here, so this `<`
+    // is NaN and the loop never runs. Kept verbatim to avoid behavior changes.
+    for (let i = 0; i < (this.points as unknown as number); i++) {
       const p = new MaskPoint();
       p.loadJSON(obj);
 
