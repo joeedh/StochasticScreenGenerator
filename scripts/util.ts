@@ -64,12 +64,12 @@ class cachering<T> extends Array<T> {
     }
   }
 
-  static fromConstructor(cls: new () => any, size: number) {
+  static fromConstructor<T>(cls: new () => T, size: number): cachering<T> {
     const func = function () {
       return new cls();
     };
 
-    return new cachering(func, size);
+    return new cachering<T>(func, size);
   }
 
   next() {

@@ -32,13 +32,26 @@ const _tmp = new Vector3();
 const _search2_tmp = new Vector3();
 const search_stack = new Int32Array(MAXDEPTH * 8);
 
+// Transient view objects handed to forEach callbacks (recycled from a cachering).
+interface KDPoint {
+  co: vectormath.Vector3;
+  id: number | undefined;
+}
+interface KDNode {
+  min: vectormath.Vector3;
+  max: vectormath.Vector3;
+  splitpos: number | undefined;
+  splitplane: number | undefined;
+  id: number | undefined;
+}
+
 class KDTree {
-  min: number[];
-  max: number[];
+  min: vectormath.Vector3;
+  max: vectormath.Vector3;
   last_warn_time: number;
-  _point_cachering;
-  _node_cachering;
-  _search_cachering;
+  _point_cachering: util.cachering<KDPoint>;
+  _node_cachering: util.cachering<KDNode>;
+  _search_cachering: util.cachering<vectormath.Vector3>;
   usednodes: number;
   data: Float64Array;
   maxdepth: number;
@@ -51,10 +64,10 @@ class KDTree {
 
     this.last_warn_time = util.time_ms();
 
-    this._point_cachering = new util.cachering(() => {
+    this._point_cachering = new util.cachering<KDPoint>(() => {
       return { co: new Vector3(), id: undefined };
     }, 512);
-    this._node_cachering = new util.cachering(() => {
+    this._node_cachering = new util.cachering<KDNode>(() => {
       return {
         min: new Vector3(),
         max: new Vector3(),
@@ -80,7 +93,7 @@ class KDTree {
     return this;
   }
 
-  newNode(min: number[], max: number[]): number {
+  newNode(min: ArrayLike<number>, max: ArrayLike<number>): number {
     const maxnodes = this.data.length / TOTN;
 
     if (this.usednodes >= maxnodes) {
@@ -154,7 +167,7 @@ class KDTree {
         //handle case of points exactly on boundary
         //distribute point randomly to children
 
-        const child = !!(Math.random() > 0.5);
+        const child = Math.random() > 0.5 ? 1 : 0;
         //console.log("exact!", child, p[axis], split, axis);
 
         this._insert_recurse(x, y, z, id, data[ni + NCHILDA + child], depth + 1);
@@ -187,7 +200,7 @@ class KDTree {
     this.totpoint++;
   }
 
-  forEachNode(cb: (n: object) => void, thisvar?: object): void {
+  forEachNode(cb: (n: KDNode) => void, thisvar?: object): void {
     const cachering = this._node_cachering;
     const data = this.data;
     const recurse = (ni: number) => {
@@ -217,7 +230,7 @@ class KDTree {
     recurse(this.root);
   }
 
-  iterAllPoints(cb: (p: object) => void, thisvar?: object): void {
+  iterAllPoints(cb: (p: KDPoint) => void, thisvar?: object): void {
     const cachering = this._point_cachering;
     const recurse = (ni: number) => {
       const data = this.data;
@@ -257,9 +270,9 @@ class KDTree {
     let data = this.data;
     let startk = ni + NTOTPOINT + 1;
     let totp = data[ni + NTOTPOINT];
-    let bestaxis = undefined;
-    let bestsplit = undefined;
-    let bestfit = undefined;
+    let bestaxis: number | undefined = undefined;
+    let bestsplit: number | undefined = undefined;
+    let bestfit: number | undefined = undefined;
 
     if (totp == 0) {
       console.warn("TRIED TO SPLIT AN EMPTY NODE!");
@@ -305,7 +318,7 @@ class KDTree {
 
       //console.log("A2", aspect);
 
-      if (bestaxis === undefined || fit < bestfit) {
+      if (bestaxis === undefined || fit < bestfit!) {
         bestfit = fit;
         bestsplit = centroid;
         bestaxis = axis;
@@ -337,8 +350,8 @@ class KDTree {
     min2.load(min1);
     max2.load(max1);
 
-    max1[bestaxis] = bestsplit;
-    min2[bestaxis] = bestsplit;
+    max1[bestaxis] = bestsplit!;
+    min2[bestaxis] = bestsplit!;
 
     const c1 = this.newNode(min1, max1);
     const c2 = this.newNode(min2, max2);
@@ -347,7 +360,7 @@ class KDTree {
 
     data[ni + NCHILDA] = c1;
     data[ni + NCHILDB] = c2;
-    data[ni + NSPLITPOS] = bestsplit;
+    data[ni + NSPLITPOS] = bestsplit!;
     data[ni + NSPLITPLANE] = bestaxis;
 
     totp = data[ni + NTOTPOINT];
@@ -383,7 +396,7 @@ class KDTree {
 
   //manually stacked version
   search_2(
-    p: number[],
+    p: ArrayLike<number>,
     r: number,
     callback: (id: number) => boolean | void,
     thisvar?: object
@@ -413,7 +426,7 @@ class KDTree {
             const b = data[ni2 + i + 3];
 
             //console.log(a, b, p[i], r);
-            ok += !!(p[i] + 1.01 * r >= a && p[i] - 1.01 * r <= b);
+            ok += +(p[i] + 1.01 * r >= a && p[i] - 1.01 * r <= b);
           }
 
           if (ok == 3) {
@@ -452,7 +465,12 @@ class KDTree {
   }
 
   //if callback returns true then the search will stop
-  search(p: number[], r: number, callback: (id: number) => boolean | void, thisvar?: object): void {
+  search(
+    p: ArrayLike<number>,
+    r: number,
+    callback: (id: number) => boolean | void,
+    thisvar?: object
+  ): void {
     return this.search_2(p, r, callback, thisvar);
 
     let stop = false;
@@ -475,7 +493,7 @@ class KDTree {
             const b = data[ni2 + i + 3];
 
             //console.log(a, b, p[i], r);
-            ok += !!(p[i] + 2 * r >= a && p[i] - 2 * r <= b);
+            ok += +(p[i] + 2 * r >= a && p[i] - 2 * r <= b);
           }
 
           if (ok == 3) {
@@ -574,14 +592,14 @@ class KDTree {
       */
 
     class Node extends Array<number> {
-      min: number[];
-      max: number[];
+      min: vectormath.Vector3;
+      max: vectormath.Vector3;
       bestpos: number | undefined;
       bestaxis: number | undefined;
       bestfit: number | undefined;
       nodes: (Node | undefined)[];
 
-      constructor(min: number[], max: number[]) {
+      constructor(min: ArrayLike<number>, max: ArrayLike<number>) {
         super();
 
         this.min = new Vector3(min);
@@ -604,12 +622,12 @@ class KDTree {
 
     const root = new Node(min, max);
 
-    this.iterAllPoints((p: { co: number[]; id: number }, id?: number) => {
+    this.iterAllPoints((p: KDPoint) => {
       for (let j = 0; j < 3; j++) {
         root.push(p.co[j]);
       }
 
-      root.push(p.id);
+      root.push(p.id!);
     });
 
     for (let i = 0; i < root.length; i += 4) {
@@ -642,9 +660,9 @@ class KDTree {
         return;
       }
 
-      let bestfit = undefined;
-      let bestpos = undefined;
-      let bestaxis = undefined;
+      let bestfit: number | undefined = undefined;
+      let bestpos: number | undefined = undefined;
+      let bestaxis: number | undefined = undefined;
       let size = 0;
 
       for (let axis = 0; axis < 3; axis++) {
@@ -706,15 +724,15 @@ class KDTree {
       min.load(node.min);
       max.load(node.max);
 
-      max[bestaxis] = bestpos;
+      max[bestaxis!] = bestpos!;
       const n1 = new Node(min, max);
 
       max.load(node.max);
-      min[bestaxis] = bestpos;
+      min[bestaxis!] = bestpos!;
       const n2 = new Node(min, max);
 
       for (let i = 0; i < node.length; i += 4) {
-        const child = node[i + bestaxis] < bestpos ? n1 : n2;
+        const child = node[i + bestaxis!] < bestpos! ? n1 : n2;
 
         for (let j = 0; j < 4; j++) {
           child.push(node[i + j]);
@@ -738,17 +756,17 @@ class KDTree {
 
     const recurse2 = (node: Node, ni: number) => {
       if (node.nodes[0] !== undefined) {
-        this.data[ni + NSPLITPLANE] = node.bestaxis;
-        this.data[ni + NSPLITPOS] = node.bestpos;
+        this.data[ni + NSPLITPLANE] = node.bestaxis!;
+        this.data[ni + NSPLITPOS] = node.bestpos!;
 
         const n1 = this.newNode(node.nodes[0].min, node.nodes[0].max);
-        const n2 = this.newNode(node.nodes[1].min, node.nodes[1].max);
+        const n2 = this.newNode(node.nodes[1]!.min, node.nodes[1]!.max);
 
         this.data[ni + NCHILDA] = n1;
         this.data[ni + NCHILDB] = n2;
 
         recurse2(node.nodes[0], n1);
-        recurse2(node.nodes[1], n2);
+        recurse2(node.nodes[1]!, n2);
       } else {
         //console.log("yay, found points", ni, node.length/4);
         const data = this.data;
