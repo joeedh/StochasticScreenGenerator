@@ -78,7 +78,7 @@ var BlueVCGenerator = class BlueVCGenerator extends MaskGenerator {
     this.cur = 0;
   }
 
-  static build_ui(gui) {
+  static build_ui(gui: any) {
     let panel2 = gui.panel("BlueVC");
 
     panel2.slider("BLUEVC_FILTERWID", "Filter Width", 2.0, 0.0001, 15.0, 0.001, false, false);

@@ -155,7 +155,7 @@ var VoidClusterGenerator = class VoidClusterGenerator extends MaskGenerator {
     this.points = undefined;
   }
 
-  static build_ui(gui) {
+  static build_ui(gui: any) {
     var panel2 = gui.panel("Void-Cluster");
 
     let panel3 = panel2.panel("Filter Curve");

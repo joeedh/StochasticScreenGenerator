@@ -130,6 +130,8 @@ declare global {
   var BLUEVC_BRIGHTNESS: number;
   var BLUEVC_DRAW_RADII: boolean;
   var TRIES_STEPS_MUL: number;
+  var minfac: number;
+  var maxfac: number;
 
   // ---- runtime globals ----
   var _appstate: any;

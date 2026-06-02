@@ -5,17 +5,17 @@ var Class = util.Class;
 var MaskGenerator = sinterface.MaskGenerator;
 
 class RemovalGenerator extends MaskGenerator {
-  constructor(appstate) {
+  constructor(appstate?: any) {
     super(appstate);
   }
 
-  step(custom_steps) {}
+  step(custom_steps?: number) {}
 
-  reset(appstate) {
+  reset(appstate?: any) {
     super.reset(...arguments);
   }
 
-  draw(g) {
+  draw(g: CanvasRenderingContext2D) {
     super.draw(g);
   }
 

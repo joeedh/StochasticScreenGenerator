@@ -3,11 +3,14 @@ import * as cconst from "./const.js";
 import * as kdtree from "./kdtree.js";
 import reportfunc from "./report.js";
 import * as ui from "./ui.js";
+import type { AppState } from "./app.js";
 var Class = util.Class;
 
+// TODO: this is a hack to bridge config values with global variables,
+// delete it after refactoring
 var _configs: object[] = [];
-var generators: Array<typeof MaskGenerator> = [];
 
+var generators: Array<typeof MaskGenerator> = [];
 let configMap = new Map();
 
 var getConfigKeys = function (cls = _appstate.generator.constructor) {
@@ -279,7 +282,7 @@ class MaskGenerator {
   dilute_small_mask: boolean;
   reset_i: number;
   masks: Array<InstanceType<typeof Mask>>;
-  appstate;
+  appstate: AppState;
   colors: boolean;
   config: MaskConfig;
   encode_new_offsets: boolean;
@@ -298,7 +301,7 @@ class MaskGenerator {
   maskgrid: Int32Array;
   masksize: number;
 
-  constructor(appstate?: any, dilute_small_mask?: boolean) {
+  constructor(appstate?: AppState, dilute_small_mask?: boolean) {
     this.dilute_small_mask = dilute_small_mask == undefined ? true : dilute_small_mask;
 
     this.reset_i = 0;

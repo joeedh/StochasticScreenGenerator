@@ -36,7 +36,7 @@ let TileOptGenerator = class TileOptGenerator extends sinterface.MaskGenerator {
     this.dimen = 32;
   }
 
-  static build_ui(gui) {
+  static build_ui(gui: any) {
     var panel2 = gui.panel("Tile Opt");
     panel2.slider("NUM_TILES", "Tiles", 5, 1, 15, 1, true);
     panel2.slider("TEST_TILES", "Test Tiles", 5, 1, 35, 1, true);
@@ -95,7 +95,7 @@ let TileOptGenerator = class TileOptGenerator extends sinterface.MaskGenerator {
     return 10;
   }
 
-  step(custom_steps, noreport) {}
+  step(custom_steps?: number, noreport?: number) {}
 
   throw() {
     util.seed(0);

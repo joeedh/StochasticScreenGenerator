@@ -147,7 +147,7 @@ var VoidClusterGeneratorCMYK = class VoidClusterGeneratorCMYK extends MaskGenera
     this.points = undefined;
   }
 
-  static build_ui(gui) {
+  static build_ui(gui: any) {
     gui.check("MAKE_JOINT", "Joint Mask", "Encoded masks into r,g,b,a channels of one image");
 
     //uses normal void-cluster's settings panel

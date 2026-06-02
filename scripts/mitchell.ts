@@ -56,7 +56,11 @@ let config = {
   }),
 };
 
-let calcradius = function calcradius(gen: number, maxpoints: number, ctx): number {
+let calcradius = function calcradius(
+  gen: number,
+  maxpoints: number,
+  ctx: sinterface.MaskConfig
+): number {
   let minr = MITCHELL_RADMUL / Math.sqrt(maxpoints + 1);
   let maxr = MITCHELL_RADMUL / Math.sqrt(ctx.MITCHELL_GENSTART * maxpoints + 1);
 
@@ -91,7 +95,7 @@ var MitchellGenerator = class MitchellGenerator extends MaskGenerator {
   cellgrid: Float64Array;
   grid: Float64Array;
 
-  constructor(appstate, dilute_small_mask?: boolean) {
+  constructor(appstate?: any, dilute_small_mask?: boolean) {
     super(appstate, dilute_small_mask);
 
     this.level_r_decay = 1;
@@ -100,7 +104,7 @@ var MitchellGenerator = class MitchellGenerator extends MaskGenerator {
     this._decay = 1.0;
   }
 
-  static build_ui(gui): void {
+  static build_ui(gui: any): void {
     let panel2 = gui.panel("Mitchell");
 
     panel2.slider("MITCHELL_FILTERWID", "Filter Width", 2.0, 0.0001, 15.0, 0.001, false, false);
@@ -256,7 +260,7 @@ var MitchellGenerator = class MitchellGenerator extends MaskGenerator {
     }
   }
 
-  makeCells(ctx): this {
+  makeCells(ctx: sinterface.MaskConfig): this {
     let dimen = this.dimen;
     let r = calcradius(1, this.maxpoints, ctx);
     r = r == 0.0 ? 0.01 : r;
@@ -288,7 +292,7 @@ var MitchellGenerator = class MitchellGenerator extends MaskGenerator {
     return this;
   }
 
-  updateCells(ctx, pi: number): void {
+  updateCells(ctx: sinterface.MaskConfig, pi: number): void {
     //return;
     let cells = this.cells,
       ps = this.points;
@@ -307,11 +311,11 @@ var MitchellGenerator = class MitchellGenerator extends MaskGenerator {
     let csize = this.cellsize,
       icsize = 1.0 / csize;
 
-    function dis(x1, y1, x2, y2) {
+    function dis(x1: number, y1: number, x2: number, y2: number) {
       return Math.sqrt((x1 - x2) * (x1 - x2) + (y1 - y2) * (y1 - y2));
     }
 
-    let coversCell = (x1, y1, pi, offx, offy) => {
+    let coversCell = (x1: number, y1: number, pi: number, offx: number, offy: number) => {
       let ok2 = dis(x1 + offx, y1 + offy, x, y) <= r;
       ok2 = ok2 && dis(x1 + offx + icsize, y1 + offy, x, y) <= r;
       ok2 = ok2 && dis(x1 + offx + icsize, y1 + offy + icsize, x, y) <= r;
@@ -320,7 +324,7 @@ var MitchellGenerator = class MitchellGenerator extends MaskGenerator {
       return ok2;
     };
 
-    let testCell = (ci, pi, offx, offy) => {
+    let testCell = (ci: number, pi: number, offx: number, offy: number) => {
       if (coversCell(cells[ci], cells[ci + 1], pi, offx, offy)) {
         cgrid[cells[ci + CGIDX] + GDEAD] = 1;
 
@@ -396,7 +400,7 @@ var MitchellGenerator = class MitchellGenerator extends MaskGenerator {
     }
   }
 
-  subdivideCells(ctx): void {
+  subdivideCells(ctx: sinterface.MaskConfig): void {
     this.subdivided++;
 
     let cells = this.cells;
@@ -460,14 +464,14 @@ var MitchellGenerator = class MitchellGenerator extends MaskGenerator {
     }
   }
 
-  getSearchRad(ctx): number {
+  getSearchRad(ctx: sinterface.MaskConfig): number {
     let ps = this.points;
     let r = calcradius(ps.length / PTOT / this.maxpoints, this.maxpoints, ctx);
 
     return r * ctx.MITCHELL_FILTERWID;
   }
 
-  updateGrid(ctx, pi: number): void {
+  updateGrid(ctx: sinterface.MaskConfig, pi: number): void {
     let searchr = this.getSearchRad(ctx);
     let ps = this.points,
       cells = this.cells,
@@ -521,7 +525,7 @@ var MitchellGenerator = class MitchellGenerator extends MaskGenerator {
     this.subdivideCells(this.config);
   }
 
-  reset(size: number, appstate, mask_image: ImageData): void {
+  reset(size: number, appstate: any, mask_image: ImageData): void {
     super.reset(size, appstate, mask_image);
 
     util.seed(0);
@@ -560,7 +564,7 @@ var MitchellGenerator = class MitchellGenerator extends MaskGenerator {
 
     let sumw, sumtot, x1, y1, r1, mindis, found, off, searchr, minw;
 
-    let callback = (pi2) => {
+    let callback = (pi2: number) => {
       let x2 = ps[pi2],
         y2 = ps[pi2 + 1],
         r2 = ps[pi2 + PR],
