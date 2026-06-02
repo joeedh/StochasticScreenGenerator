@@ -3,6 +3,8 @@ import * as vectormath from "./vectormath.js";
 import * as kdtree from "./kdtree.js";
 import * as cconst from "./const.js";
 import * as iface from "./interface.js";
+import type { AppState } from "./app.js";
+import type { UI } from "./ui.js";
 import * as sph_presets from "./sph_presets.js";
 let config = {
   DIMEN: 64,
@@ -95,7 +97,7 @@ let config = {
   }
   //*/
 
-let gen_curve = function (s: number, ctx): number {
+let gen_curve = function (s: number, ctx?: iface.MaskConfig): number {
   ctx = ctx === undefined ? exports : ctx;
 
   /*
@@ -106,7 +108,7 @@ let gen_curve = function (s: number, ctx): number {
   return ctx.GEN_CURVE.evaluate(s);
 };
 
-let gen_curve_inv = function (s: number, ctx): number {
+let gen_curve_inv = function (s: number, ctx?: iface.MaskConfig): number {
   /*
     let f;
     
@@ -129,7 +131,7 @@ let gen_curve_inv = function (s: number, ctx): number {
     and then toning is applied (see PrePower, it applies pow(generation, PrePower) prior to solve,
     *but only if if TONE_IN_SOLVER is off*
    */
-let tonefunc = function (gen: number, ctx): number {
+let tonefunc = function (gen: number, ctx?: iface.MaskConfig): number {
   return ctx.TONE_CURVE.evaluate(gen);
   /*
     gen = 1.0 - gen;
@@ -151,8 +153,8 @@ let tonefunc = function (gen: number, ctx): number {
   return gen;
 };
 
-let tonefunc_inv = function (f: number, ctx): number {
-  return ctx.TONE_CURVE.inverse(gen);
+let tonefunc_inv = function (f: number, ctx?: iface.MaskConfig): number {
+  return ctx.TONE_CURVE.inverse(f);
 };
 
 let gridoffs: number[][] = [
@@ -169,7 +171,7 @@ let gridoffs: number[][] = [
   [0, -1],
 ];
 
-let calcradius = function (totpoint: number, cconst_ctx): number {
+let calcradius = function (totpoint: number, cconst_ctx: iface.MaskConfig): number {
   return cconst_ctx.RMUL / Math.sqrt(totpoint) / Math.sqrt(2.0);
   //return cconst.RMUL * 1.0 / Math.sqrt(totpoint * 2.0 * Math.sqrt(3.0));
 };
@@ -180,13 +182,13 @@ let SPHGenerator = class SPHGenerator extends iface.MaskGenerator {
   totbase: number;
   maxgen: number;
 
-  constructor(appstate, dilute_small_mask: boolean) {
+  constructor(appstate?: AppState, dilute_small_mask?: boolean) {
     super(appstate, dilute_small_mask);
 
     this.skip_point_draw = true;
   }
 
-  static build_ui(gui): void {
+  static build_ui(gui: UI): void {
     var panel2 = gui.panel("SPH");
 
     panel2.slider("SPH_SPEED", "SPH Speed", 1.0, 0.001, 15.0, 0.0001, false, false);
@@ -235,7 +237,7 @@ let SPHGenerator = class SPHGenerator extends iface.MaskGenerator {
 
     //sph_presets
     var sph_val = "Simple";
-    panel2.listenum(undefined, "preset", list, sph_val, function (val) {
+    panel2.listenum(undefined, "preset", list, sph_val, function (val: string) {
       sph_val = val;
     });
 
@@ -276,7 +278,7 @@ let SPHGenerator = class SPHGenerator extends iface.MaskGenerator {
     let totpoint = this.dimen * this.dimen * 0.95;
     let ps = this.points;
 
-    let genstart = totpoint * cconst.GENSTART;
+    let genstart = totpoint * GENSTART;
     let maxgen = totpoint + genstart;
 
     let dimen2 = Math.floor(Math.sqrt(totpoint));
@@ -297,11 +299,11 @@ let SPHGenerator = class SPHGenerator extends iface.MaskGenerator {
       let gen = i / totpoint;
       gen = Math.fract(gen * Math.PI * 363.324 + y * 23.24);
 
-      if (cconst.TONE_IN_SOLVER) {
-        gen = cconst.tonefunc(gen, cconst);
+      if (TONE_IN_SOLVER) {
+        gen = tonefunc(gen, cconst);
       } else {
         //gen = Math.sqrt(gen);
-        gen = Math.pow(gen, cconst.PREPOWER);
+        gen = Math.pow(gen, PREPOWER);
       }
 
       let r = 0.8 / Math.sqrt(2 + gen * totpoint);
@@ -314,7 +316,7 @@ let SPHGenerator = class SPHGenerator extends iface.MaskGenerator {
     }
   }
 
-  throw(ctx): void {
+  throw(ctx: iface.MaskConfig): void {
     let totpoint = this.dimen * this.dimen * 0.87;
     let ps = this.points;
 
@@ -396,7 +398,7 @@ let SPHGenerator = class SPHGenerator extends iface.MaskGenerator {
       return kd;
     }//*/
 
-  updateVelocity(ctx): void {
+  updateVelocity(ctx: iface.MaskConfig): void {
     ctx = ctx === undefined ? cconst : ctx;
 
     let ps = this.points;
@@ -428,7 +430,7 @@ let SPHGenerator = class SPHGenerator extends iface.MaskGenerator {
     }
   }
 
-  applyVelocity(ctx): void {
+  applyVelocity(ctx: iface.MaskConfig): void {
     ctx = ctx === undefined ? cconst : ctx;
 
     let ps = this.points;
@@ -442,8 +444,8 @@ let SPHGenerator = class SPHGenerator extends iface.MaskGenerator {
     }
   }
 
-  calcRadii(ctx): void {
-    if (!cconst.USE_MASK) {
+  calcRadii(ctx: iface.MaskConfig): void {
+    if (!USE_MASK) {
       return;
     }
 
@@ -535,7 +537,7 @@ let SPHGenerator = class SPHGenerator extends iface.MaskGenerator {
     }
   }
 
-  updateFinalGen(ctx): void {
+  updateFinalGen(ctx: iface.MaskConfig): void {
     let ps = this.points;
 
     for (let pi = 0; pi < ps.length; pi += PTOT) {
@@ -549,7 +551,7 @@ let SPHGenerator = class SPHGenerator extends iface.MaskGenerator {
     }
   }
 
-  step(custom_steps, noreport): void {
+  step(custom_steps?: number, noreport?: number): void {
     let ctx = this.config;
 
     this.applyVelocity(ctx);
@@ -561,7 +563,7 @@ let SPHGenerator = class SPHGenerator extends iface.MaskGenerator {
     this.tick++;
   }
 
-  smooth_intern(ctx): void {
+  smooth_intern(ctx: iface.MaskConfig): void {
     ctx = ctx === undefined ? cconst : ctx;
 
     window.minfac = window.maxfac = undefined;
@@ -577,8 +579,18 @@ let SPHGenerator = class SPHGenerator extends iface.MaskGenerator {
     let searchfac = ctx.SEARCHRAD;
     let speed = ctx.SPH_SPEED;
 
-    let sumdx, sumdy, sumw, sumtot, x1, y1, r1, pi1, gen1, searchr, off;
-    let testgen;
+    let sumdx: number,
+      sumdy: number,
+      sumw: number,
+      sumtot: number,
+      x1: number,
+      y1: number,
+      r1: number,
+      pi1: number,
+      gen1: number,
+      searchr: number,
+      off: number[];
+    let testgen: number;
 
     let tree = this.regen_spatial();
 
@@ -884,7 +896,7 @@ let SPHGenerator = class SPHGenerator extends iface.MaskGenerator {
     }
   }
 
-  toggle_timer_loop(appstate, simple_mode: boolean): void {
+  toggle_timer_loop(appstate: AppState, simple_mode?: boolean): void {
     if (appstate.timer != undefined) {
       window.clearInterval(appstate.timer);
       appstate.timer = undefined;

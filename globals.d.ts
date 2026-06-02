@@ -132,6 +132,10 @@ declare global {
   var TRIES_STEPS_MUL: number;
   var minfac: number;
   var maxfac: number;
+  var GENSTART: number;
+  var TONE_IN_SOLVER: boolean;
+  var PREPOWER: number;
+  var USE_MASK: boolean;
 
   // ---- runtime globals ----
   var _appstate: any;
