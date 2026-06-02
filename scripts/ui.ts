@@ -319,6 +319,20 @@ class CurvePoint extends Vector2 {
 }
 
 class BSplineCurve extends CurveTypeData {
+  fastmode: boolean;
+  points: CurvePoint[] & { highlight?: CurvePoint; recalc?: number };
+  length: number;
+  _ps: CurvePoint[];
+  hermite: number[];
+  deg: number;
+  recalc: number;
+  basis_tables: number[][];
+  eidgen: util.IDGen;
+  mpos: number[];
+  button?: HTMLElement;
+  uidata?: Record<string, unknown>;
+  hightlight?: CurvePoint;
+
   constructor() {
     super(CurveTypes.BSPLINE);
 
@@ -1111,7 +1125,11 @@ class BSplineCurve extends CurveTypeData {
 }
 
 class CustomCurve extends CurveTypeData {
-  constructor(type) {
+  equation: string;
+  _haserror?: boolean;
+  uidata?: Record<string, unknown>;
+
+  constructor(type?: number) {
     super(CurveTypes.CUSTOM);
 
     this.equation = "x";
@@ -1318,7 +1336,12 @@ class CustomCurve extends CurveTypeData {
 }
 
 class GuassianCurve extends CurveTypeData {
-  constructor(type) {
+  height: number;
+  offset: number;
+  deviation: number;
+  uidata?: Record<string, unknown>;
+
+  constructor(type?: number) {
     super(CurveTypes.GUASSIAN);
 
     this.height = 1.0;
@@ -1506,7 +1529,13 @@ var CurveConstructors = {
 };
 
 class Curve {
-  constructor(setting_id) {
+  generators: CurveTypeData[] & { active?: CurveTypeData };
+  setting_id: string;
+  uidata?: Record<string, unknown>;
+  _fastmode: boolean;
+  overlay_curvefunc?: (s: number) => number;
+
+  constructor(setting_id: string) {
     this.generators = [];
     this.setting_id = setting_id;
     this.uidata = undefined;
@@ -1887,7 +1916,19 @@ class Curve {
 }
 
 class CurveWidget {
-  constructor(setting_id) {
+  curve: Curve;
+  setting_id: string;
+  _closed: boolean;
+  _last_closed?: boolean;
+  mpos: number[];
+  domparent?: HTMLElement;
+  canvas?: HTMLCanvasElement;
+  g?: CanvasRenderingContext2D;
+  gui?: Gui;
+  uidata?: Record<string, unknown>;
+  overlay_curvefunc?: (s: number) => number;
+
+  constructor(setting_id: string) {
     this.curve = new Curve(setting_id);
     this.setting_id = setting_id;
 
@@ -2056,7 +2097,24 @@ class ObjectPath extends Array {
 }
 
 class UI {
-  constructor(storagePrefix, stateobj, _name, _parent, _datobj) {
+  state?: Record<string, unknown>;
+  parent?: UI;
+  name: string;
+  storagePrefix: string;
+  dat: dat1.GUIInstance;
+  controls: dat1.DatController[];
+  curve_widgets: CurveWidget[];
+  panelmap: Record<string, UI>;
+  _last_closed: boolean;
+  uidata?: Record<string, unknown>;
+
+  constructor(
+    storagePrefix: string,
+    stateobj?: Record<string, unknown>,
+    _name?: string,
+    _parent?: UI,
+    _datobj?: dat1.GUIInstance
+  ) {
     this.state = stateobj;
     this.parent = _parent;
     this.name = _name !== undefined ? _name : "undefined";
