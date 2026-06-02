@@ -3,7 +3,7 @@ import * as cconst from "./const.js";
 
 // The original AMD module returned the function itself, so export it as default
 // and let importers bind it directly (`import report from "./report.js"`).
-export default function report(...args): void {
+export default function report(...args: unknown[]): void {
   let s = "";
 
   for (var i = 0; i < arguments.length; i++) {

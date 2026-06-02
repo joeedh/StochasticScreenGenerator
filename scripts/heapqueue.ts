@@ -38,7 +38,7 @@ HeapQueue.prototype.push = function (this: HeapQueue, value: number): number {
   return this.length++;
 };
 HeapQueue.prototype.pop = function (this: HeapQueue): number {
-  const last_val = this.data.pop();
+  const last_val = this.data.pop() as number;
   let ret = this.data[0];
   if (this.data.length > 0) {
     this.data[0] = last_val;

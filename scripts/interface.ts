@@ -290,7 +290,7 @@ class MaskGenerator {
   r: number;
   hlvl: number;
   fscale: number;
-  fft;
+  fft: import("./fft.js").FFT | undefined;
   mask_img: ImageData;
   mask: Uint8ClampedArray;
   maskgrid: Int32Array;
@@ -303,7 +303,7 @@ class MaskGenerator {
 
     this.masks = [];
 
-    this.appstate = appstate;
+    this.appstate = appstate!;
     this.colors = CMYK;
     this.config = new MaskConfig();
     this.encode_new_offsets = true; //encode special lower-level offsets
@@ -318,7 +318,12 @@ class MaskGenerator {
     this.add_mask();
   }
 
-  static register(config, cls: typeof MaskGenerator, enum_name: string = cls.name, order: number) {
+  static register(
+    config: Record<string, unknown>,
+    cls: typeof MaskGenerator,
+    enum_name: string = cls.name,
+    order: number
+  ) {
     if (cls === undefined) {
       throw new Error("bad call to MaskGenerator.register");
     }
@@ -356,7 +361,7 @@ class MaskGenerator {
     return mask;
   }
 
-  static build_ui(gui) {}
+  static build_ui(gui: ui.UI) {}
 
   get_visible_points(restrict: number, for_fft?: boolean, invert?: boolean): number[] {
     const ps2 = [];
@@ -430,7 +435,7 @@ class MaskGenerator {
       r = r != 0 ? Math.sqrt(r) * 2.0 : r;
 
       const goal = FFT_CURVE.evaluate(r);
-      const f = this.fft.get(x, y) * 0.5;
+      const f = this.fft!.get(x, y) * 0.5;
       const e = Math.abs(f - goal);
       err += e * e;
     }
@@ -530,7 +535,7 @@ class MaskGenerator {
     this.raster();
   }
 
-  off_relax_intern(use_avg_dis: boolean, max_lvl_perc: number) {
+  off_relax_intern(use_avg_dis?: boolean, max_lvl_perc?: number) {
     use_avg_dis = use_avg_dis == undefined ? false : use_avg_dis;
 
     max_lvl_perc = max_lvl_perc == undefined ? 1.0 : max_lvl_perc;
@@ -733,8 +738,8 @@ class MaskGenerator {
 
   relax_intern(
     local_only: number,
-    use_avg_dis: boolean,
-    max_lvl_perc: number,
+    use_avg_dis?: boolean,
+    max_lvl_perc?: number,
     speed: number | undefined = undefined,
     config: MaskConfig | undefined = undefined
   ) {
@@ -915,7 +920,7 @@ class MaskGenerator {
 
       let fac = cf.GEN_MASK ? 1.0 / (0.3 + f1 * f1) : 1.0;
 
-      fac *= speed;
+      fac *= speed!;
 
       ps[i] += (sumx - ps[i]) * 2.0 * fac;
       ps[i + 1] += (sumy - ps[i + 1]) * 2.0 * fac;
@@ -1000,7 +1005,12 @@ class MaskGenerator {
 
   //generators is a list of generator constructors
   //it's passed in here to avoid module dependency cycles
-  reset(dimen: number, appstate, mask_image: ImageData, generators: Array<typeof MaskGenerator>) {
+  reset(
+    dimen: number,
+    appstate: AppState,
+    mask_image: ImageData,
+    generators: Array<typeof MaskGenerator>
+  ) {
     util.seed(this.config.SEED + this.reset_i);
     this.reset_i++;
 
@@ -1025,7 +1035,7 @@ class MaskGenerator {
     console.log("implement me: destroy_all_settings");
   }
 
-  draw(g) {}
+  draw(g: CanvasRenderingContext2D) {}
 
   //optional
   next_level() {}
@@ -1183,7 +1193,7 @@ class MaskGenerator {
 
             if (refgrid[idx] >= 0) {
               grid[i] = refgrid[idx];
-              ok = 1;
+              ok = true;
               break;
             }
           }
@@ -1351,7 +1361,7 @@ class MaskGenerator {
     return this.current_level() >= this.max_level();
   }
 
-  toggle_timer_loop(appstate, simple_mode: boolean) {
+  toggle_timer_loop(appstate: AppState, simple_mode: boolean) {
     if (appstate.timer != undefined) {
       window.clearInterval(appstate.timer);
       appstate.timer = undefined;
@@ -1376,12 +1386,12 @@ class MaskGenerator {
         this2.config.update();
 
         while (util.time_ms() - start2 < 225) {
-          appstate.step(undefined, report++);
+          appstate.step(undefined, report++ > 0);
         }
       }
 
       if (simple_mode || totsame == QUALITY_STEPS) {
-        if (appstate.generator.done()) {
+        if (appstate.generator!.done()) {
           this2.report("  Finished job");
 
           window.clearInterval(appstate.timer);
@@ -1398,10 +1408,10 @@ class MaskGenerator {
       this2.config.update();
 
       while (util.time_ms() - start2 < 225) {
-        appstate.step(undefined, report++);
+        appstate.step(undefined, report++ > 0);
       }
 
-      if (appstate.generator.points.length == lasttot) {
+      if (appstate.generator!.points.length == lasttot) {
         totsame++;
       } else {
         totsame = 0;
@@ -1410,7 +1420,7 @@ class MaskGenerator {
       this2.report("same: ", totsame, "i", i);
       i++;
 
-      lasttot = appstate.generator.points.length;
+      lasttot = appstate.generator!.points.length;
       redraw_all();
 
       start = util.time_ms();

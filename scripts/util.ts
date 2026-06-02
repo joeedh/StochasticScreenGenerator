@@ -439,7 +439,7 @@ class MersenneRandom {
   index: number;
   mt: Uint32Array;
 
-  constructor(seed: number) {
+  constructor(seed: number = 0) {
     // Initialize the index to 0
     this.index = 624;
     this.mt = new Uint32Array(624);
