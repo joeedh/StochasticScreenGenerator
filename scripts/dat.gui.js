@@ -13,6 +13,7 @@
 
 /** @namespace */
 var dat = dat || {};
+export default dat;
 
 /** @namespace */
 dat.gui = dat.gui || {};

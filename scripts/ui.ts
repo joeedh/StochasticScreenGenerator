@@ -1,5 +1,5 @@
 import * as util from "./util.js";
-import * as dat1 from "./dat.gui.js";
+import dat1 from "./dat.gui.js";
 import * as vectormath from "./vectormath.js";
 //bind module to global let to get at it in console.
 //
