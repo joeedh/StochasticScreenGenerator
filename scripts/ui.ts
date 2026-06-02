@@ -17,6 +17,7 @@ interface UIPointerEvent {
   button: number;
   isTouch?: boolean;
   shiftKey?: boolean;
+  altKey?: boolean;
   ctrlKey?: boolean;
   commandKey?: boolean;
   preventDefault?: () => void;
@@ -86,6 +87,7 @@ var CurveTypes = {
 
 class CurveTypeData {
   type: number;
+  fastmode?: boolean;
   _redraw_hook?: () => void;
   _save_hook?: () => void;
 
@@ -128,25 +130,19 @@ class CurveTypeData {
     return this;
   }
 
-  get hasGUI() {
+  get hasGUI(): boolean {
     throw new Error("get hasGUI(): implement me!");
   }
 
   makeGUI(
     dom: HTMLElement,
-    gui: Gui,
+    gui: UI,
     canvas: HTMLCanvasElement,
     g: CanvasRenderingContext2D,
-    draw_transform: DrawTransform
+    draw_transform: [number, vectormath.Vector2]
   ) {}
 
-  killGUI(
-    dom: HTMLElement,
-    gui: Gui,
-    canvas: HTMLCanvasElement,
-    g: CanvasRenderingContext2D,
-    draw_transform: DrawTransform
-  ) {}
+  killGUI(dom: HTMLElement, gui: UI, canvas: HTMLCanvasElement, g: CanvasRenderingContext2D) {}
 
   evaluate(s: number): number {
     throw new Error("implement me!");
@@ -187,7 +183,7 @@ class CurveTypeData {
       let s1 = s,
         s2 = s + ds;
 
-      let mid;
+      let mid: number | undefined;
 
       for (let j = 0; j < 11; j++) {
         let y1 = this.evaluate(s1);
@@ -201,7 +197,7 @@ class CurveTypeData {
         }
       }
 
-      let ymid = this.evaluate(mid);
+      let ymid = this.evaluate(mid!);
 
       if (best === undefined || Math.abs(y - ymid) < best) {
         best = Math.abs(y - ymid);
@@ -212,9 +208,9 @@ class CurveTypeData {
     return ret === undefined ? 0.0 : ret;
   }
 
-  onActive(parent: Curve, draw_transform: DrawTransform) {}
+  onActive(parent: Curve) {}
 
-  onInactive(parent: Curve, draw_transform: DrawTransform) {}
+  onInactive(parent: Curve) {}
 
   reset() {}
 
@@ -222,7 +218,11 @@ class CurveTypeData {
 
   update() {}
 
-  draw(canvas: HTMLCanvasElement, g: CanvasRenderingContext2D, draw_transform: DrawTransform) {}
+  draw(
+    canvas: HTMLCanvasElement,
+    g: CanvasRenderingContext2D,
+    draw_transform: [number, vectormath.Vector2]
+  ) {}
 }
 
 var CurveFlags = {
@@ -304,7 +304,7 @@ class CurvePoint extends Vector2 {
       //return 0;
     }
 
-    var w;
+    var w: number;
     if (t > k) {
       w = 1.0 + (k - t) / (knext - k + 0.00001);
       w = 2.0 - w;
@@ -313,7 +313,7 @@ class CurvePoint extends Vector2 {
     }
     w *= 0.5;
 
-    var w = (t - kprev) / (knext - kprev);
+    w = (t - kprev) / (knext - kprev);
     var n = totp;
     var v = pi;
 
@@ -330,6 +330,18 @@ class CurvePoint extends Vector2 {
   }
 }
 
+interface BSplineUIData {
+  transpoints: CurvePoint[];
+  start_mpos: vectormath.Vector2;
+  dom: HTMLElement;
+  gui: UI;
+  canvas: HTMLCanvasElement;
+  g: CanvasRenderingContext2D;
+  draw_trans: [number, vectormath.Vector2];
+  transforming: boolean;
+  button?: HTMLButtonElement;
+}
+
 class BSplineCurve extends CurveTypeData {
   fastmode: boolean;
   points: CurvePoint[] & { highlight?: CurvePoint; recalc?: number };
@@ -342,7 +354,7 @@ class BSplineCurve extends CurveTypeData {
   eidgen: InstanceType<typeof util.IDGen>;
   mpos: number[];
   button?: HTMLElement;
-  uidata?: Record<string, any>;
+  uidata?: BSplineUIData;
   hightlight?: CurvePoint;
 
   constructor() {
@@ -547,7 +559,8 @@ class BSplineCurve extends CurveTypeData {
     var eps = 0.00001;
     var dt = (1.0 - eps * 8) / (steps - 1);
     var t = eps * 4;
-    var lastdv1, lastf3;
+    var lastdv1 = 0;
+    var lastf3 = 0;
 
     for (var j = 0; j < steps; j++, t += dt) {
       var f1 = this._evaluate(t - eps * 2);
@@ -587,7 +600,8 @@ class BSplineCurve extends CurveTypeData {
       var eps = 0.00001;
       var dt = (1.0 - eps * 8) / (steps - 1);
       var t = eps * 4;
-      var lastdv1, lastf3;
+      var lastdv1 = 0;
+      var lastf3 = 0;
 
       for (var j = 0; j < steps; j++, t += dt) {
         var f1 = this._basis(t - eps * 2, i);
@@ -763,7 +777,7 @@ class BSplineCurve extends CurveTypeData {
     return ret;
   }
 
-  get hasGUI() {
+  get hasGUI(): boolean {
     return this.uidata !== undefined;
   }
 
@@ -779,7 +793,7 @@ class BSplineCurve extends CurveTypeData {
       altKey: e.altKey,
       ctrlKey: e.ctrlKey,
       isTouch: true,
-      commandKey: e.commandKey,
+      commandKey: e.metaKey,
     });
   }
 
@@ -794,7 +808,7 @@ class BSplineCurve extends CurveTypeData {
       shiftKey: e.shiftKey,
       altKey: e.altKey,
       ctrlKey: e.ctrlKey,
-      commandKey: e.commandKey,
+      commandKey: e.metaKey,
       preventDefault: () => e.preventDefault(),
       stopPropagation: () => e.stopPropagation(),
       isTouch: true,
@@ -810,7 +824,7 @@ class BSplineCurve extends CurveTypeData {
       altKey: e.altKey,
       ctrlKey: e.ctrlKey,
       isTouch: true,
-      commandKey: e.commandKey,
+      commandKey: e.metaKey,
     });
   }
 
@@ -820,10 +834,10 @@ class BSplineCurve extends CurveTypeData {
 
   makeGUI(
     dom: HTMLElement,
-    gui: Gui,
+    gui: UI,
     canvas: HTMLCanvasElement,
     g: CanvasRenderingContext2D,
-    draw_transform: DrawTransform
+    draw_transform: [number, vectormath.Vector2]
   ) {
     this.uidata = {
       start_mpos: new Vector2(),
@@ -876,18 +890,12 @@ class BSplineCurve extends CurveTypeData {
     return this;
   }
 
-  killGUI(
-    dom: HTMLElement,
-    gui: Gui,
-    canvas: HTMLCanvasElement,
-    g: CanvasRenderingContext2D,
-    draw_transform: DrawTransform
-  ) {
+  killGUI(dom: HTMLElement, gui: UI, canvas: HTMLCanvasElement, g: CanvasRenderingContext2D) {
     if (this.uidata !== undefined) {
       let ud = this.uidata;
       this.uidata = undefined;
 
-      ud.button.remove();
+      ud.button?.remove();
 
       console.log("removing event handlers for bspline curve");
 
@@ -906,11 +914,11 @@ class BSplineCurve extends CurveTypeData {
   }
 
   start_transform() {
-    this.uidata.transpoints = [];
+    this.uidata!.transpoints = [];
 
     for (let p of this.points) {
       if (p.flag & CurveFlags.SELECT) {
-        this.uidata.transpoints.push(p);
+        this.uidata!.transpoints.push(p);
         p.startco.load(p);
       }
     }
@@ -918,6 +926,11 @@ class BSplineCurve extends CurveTypeData {
 
   on_mousedown(e: UIPointerEvent) {
     console.log("bspline mdown");
+
+    if (this.uidata === undefined) {
+      console.error("unreachable code");
+      return;
+    }
 
     this.uidata.start_mpos.load(this.transform_mpos(e.x, e.y));
     this.fastmode = true;
@@ -960,6 +973,10 @@ class BSplineCurve extends CurveTypeData {
   }
 
   do_highlight(x: number, y: number) {
+    if (this.uidata === undefined) {
+      throw new Error("unreachable code");
+    }
+
     var trans = this.uidata.draw_trans;
     var mindis = 1e17,
       minp = undefined;
@@ -986,11 +1003,11 @@ class BSplineCurve extends CurveTypeData {
   }
 
   do_transform(x: number, y: number) {
-    var off = new Vector2([x, y]).sub(this.uidata.start_mpos);
+    var off = new Vector2([x, y]).sub(this.uidata!.start_mpos);
     this.points.recalc = 1;
 
-    for (var i = 0; i < this.uidata.transpoints.length; i++) {
-      var p = this.uidata.transpoints[i];
+    for (var i = 0; i < this.uidata!.transpoints.length; i++) {
+      var p = this.uidata!.transpoints[i];
       p.load(p.startco).add(off);
 
       p[0] = Math.min(Math.max(p[0], 0), 1);
@@ -1002,12 +1019,12 @@ class BSplineCurve extends CurveTypeData {
   }
 
   transform_mpos(x: number, y: number) {
-    var r = this.uidata.canvas.getClientRects()[0];
+    var r = this.uidata!.canvas.getClientRects()[0];
 
-    x -= parseInt(r.left);
-    y -= parseInt(r.top);
+    x -= r.left;
+    y -= r.top;
 
-    var trans = this.uidata.draw_trans;
+    var trans = this.uidata!.draw_trans;
 
     x = x / trans[0] - trans[1][0];
     y = -y / trans[0] - trans[1][1];
@@ -1018,15 +1035,15 @@ class BSplineCurve extends CurveTypeData {
   on_mousemove(e: UIPointerEvent) {
     //console.log("bspline mmove");
 
-    if (e.isTouch && this.uidata.transforming) {
-      e.preventDefault();
+    if (e.isTouch && this.uidata?.transforming) {
+      e.preventDefault?.();
     }
 
     var mpos = this.transform_mpos(e.x, e.y);
     var x = mpos[0],
       y = mpos[1];
 
-    if (this.uidata.transforming) {
+    if (this.uidata?.transforming) {
       this.do_transform(x, y);
       this.doSave();
     } else {
@@ -1037,7 +1054,9 @@ class BSplineCurve extends CurveTypeData {
   on_mouseup(e: UIPointerEvent) {
     console.log("bspline mup");
 
-    this.uidata.transforming = false;
+    if (this.uidata !== undefined) {
+      this.uidata.transforming = false;
+    }
     this.fastmode = false;
     this.update();
 
@@ -1068,8 +1087,16 @@ class BSplineCurve extends CurveTypeData {
     }
   }
 
-  draw(canvas: HTMLCanvasElement, g: CanvasRenderingContext2D, draw_trans: DrawTransform) {
+  draw(
+    canvas: HTMLCanvasElement,
+    g: CanvasRenderingContext2D,
+    draw_trans: [number, vectormath.Vector2]
+  ) {
     g.save();
+
+    if (this.uidata === undefined) {
+      throw new Error("unreachable code");
+    }
 
     this.uidata.canvas = canvas;
     this.uidata.g = g;
@@ -1080,7 +1107,7 @@ class BSplineCurve extends CurveTypeData {
     g.lineWidth *= 3.0;
 
     for (var ssi = 0; ssi < 2; ssi++) {
-      break; //uncomment to draw basis functions
+      /* //uncomment to draw basis functions
       for (var si = 0; si < this.points.length; si++) {
         g.beginPath();
 
@@ -1109,7 +1136,7 @@ class BSplineCurve extends CurveTypeData {
         }
         g.strokeStyle = color;
         g.stroke();
-      }
+      }*/
     }
 
     g.lineWidth /= 3.0;
@@ -1171,10 +1198,10 @@ class CustomCurve extends CurveTypeData {
 
   makeGUI(
     dom: HTMLElement,
-    gui: Gui,
+    gui: UI,
     canvas: HTMLCanvasElement,
     g: CanvasRenderingContext2D,
-    draw_transform: DrawTransform
+    draw_transform: [number, vectormath.Vector2]
   ) {
     this.uidata = {
       dom: dom,
@@ -1200,13 +1227,7 @@ class CustomCurve extends CurveTypeData {
     dom.appendChild(text);
   }
 
-  killGUI(
-    dom: HTMLElement,
-    gui: Gui,
-    canvas: HTMLCanvasElement,
-    g: CanvasRenderingContext2D,
-    draw_transform: DrawTransform
-  ) {
+  killGUI(dom: HTMLElement, gui: UI, canvas: HTMLCanvasElement, g: CanvasRenderingContext2D) {
     if (this.uidata !== undefined) {
       this.uidata.textbox.remove();
     }
@@ -1287,7 +1308,7 @@ class CustomCurve extends CurveTypeData {
       let s1 = s,
         s2 = s + ds;
 
-      let mid;
+      let mid = 0;
 
       for (let j = 0; j < 11; j++) {
         let y1 = this.evaluate(s1);
@@ -1312,9 +1333,9 @@ class CustomCurve extends CurveTypeData {
     return ret === undefined ? 0.0 : ret;
   }
 
-  onActive(parent: Curve, draw_transform: DrawTransform) {}
+  onActive(parent: Curve) {}
 
-  onInactive(parent: Curve, draw_transform: DrawTransform) {}
+  onInactive(parent: Curve) {}
 
   reset() {}
 
@@ -1322,7 +1343,11 @@ class CustomCurve extends CurveTypeData {
 
   update() {}
 
-  draw(canvas: HTMLCanvasElement, g: CanvasRenderingContext2D, draw_transform: DrawTransform) {
+  draw(
+    canvas: HTMLCanvasElement,
+    g: CanvasRenderingContext2D,
+    draw_transform: [number, vectormath.Vector2]
+  ) {
     g.save();
     if (this._haserror) {
       g.fillStyle = g.strokeStyle = "rgba(255, 50, 0, 0.25)";
@@ -1387,10 +1412,10 @@ class GuassianCurve extends CurveTypeData {
 
   makeGUI(
     dom: HTMLElement,
-    gui: Gui,
+    gui: UI,
     canvas: HTMLCanvasElement,
     g: CanvasRenderingContext2D,
-    draw_transform: DrawTransform
+    draw_transform: [number, vectormath.Vector2]
   ) {
     this.uidata = {
       dom: dom,
@@ -1409,8 +1434,8 @@ class GuassianCurve extends CurveTypeData {
       0.0001,
       false,
       false,
-      (val) => {
-        (this.height = val), this.update(), this.redraw();
+      (val: number) => {
+        ((this.height = val), this.update(), this.redraw());
       }
     );
     this.uidata.oslider = gui.slider(
@@ -1422,8 +1447,8 @@ class GuassianCurve extends CurveTypeData {
       0.0001,
       false,
       false,
-      (val) => {
-        (this.offset = val), this.update(), this.redraw();
+      (val: number) => {
+        ((this.offset = val), this.update(), this.redraw());
       }
     );
     this.uidata.dslider = gui.slider(
@@ -1435,19 +1460,13 @@ class GuassianCurve extends CurveTypeData {
       0.0001,
       false,
       false,
-      (val) => {
-        (this.deviation = val), this.update(), this.redraw();
+      (val: number) => {
+        ((this.deviation = val), this.update(), this.redraw());
       }
     );
   }
 
-  killGUI(
-    dom: HTMLElement,
-    gui: Gui,
-    canvas: HTMLCanvasElement,
-    g: CanvasRenderingContext2D,
-    draw_transform: DrawTransform
-  ) {
+  killGUI(dom: HTMLElement, gui: UI, canvas: HTMLCanvasElement, g: CanvasRenderingContext2D) {
     if (this.uidata !== undefined) {
       this.uidata.hslider.remove();
       this.uidata.oslider.remove();
@@ -1499,7 +1518,7 @@ class GuassianCurve extends CurveTypeData {
       let s1 = s,
         s2 = s + ds;
 
-      let mid;
+      let mid = 0;
 
       for (let j = 0; j < 11; j++) {
         let y1 = this.evaluate(s1);
@@ -1524,9 +1543,9 @@ class GuassianCurve extends CurveTypeData {
     return ret === undefined ? 0.0 : ret;
   }
 
-  onActive(parent: Curve, draw_transform: DrawTransform) {}
+  onActive(parent: Curve) {}
 
-  onInactive(parent: Curve, draw_transform: DrawTransform) {}
+  onInactive(parent: Curve) {}
 
   reset() {}
 
@@ -1540,15 +1559,21 @@ var CurveConstructors = {
   [CurveTypes.GUASSIAN]: GuassianCurve,
 };
 
+class CurveGenerators extends Array<CurveTypeData> {
+  declare active: CurveTypeData;
+}
+
 class Curve {
-  generators: CurveTypeData[] & { active?: CurveTypeData };
+  declare generators: CurveGenerators;
   setting_id: string;
   uidata?: Record<string, any>;
   _fastmode: boolean;
   overlay_curvefunc?: (s: number) => number;
+  _redraw_hook?: () => void;
+  _save_hook?: () => void;
 
   constructor(setting_id: string) {
-    this.generators = [];
+    this.generators = new CurveGenerators();
     this.setting_id = setting_id;
     this.uidata = undefined;
     this._fastmode = false;
@@ -1619,9 +1644,9 @@ class Curve {
     let ret = {
       is_new_curve: true,
       setting_id: this.setting_id,
-      generators: [],
+      generators: [] as any[],
       version: CURVE_VERSION,
-      active_generator: this.generators.indexOf(this.generators.active),
+      active_generator: this.generators.indexOf(this.generators.active!),
     };
 
     for (let gen of this.generators) {
@@ -1649,12 +1674,14 @@ class Curve {
 
       this.generators.active = gen;
 
-      if (this.uidata !== undefined) {
+      if (old && this.uidata) {
         let ud = this.uidata;
-        old.killGUI(ud.dom, ud.gui, ud.canvas, ud.g, ud.draw_trans);
+        old.killGUI(ud.dom, ud.gui, ud.canvas, ud.g);
       }
 
-      old.onInactive(this);
+      if (old) {
+        old.onInactive(this);
+      }
       gen.onActive(this);
 
       if (this.uidata !== undefined) {
@@ -1670,7 +1697,7 @@ class Curve {
     if (this.uidata !== undefined) {
       let ud = this.uidata;
 
-      this.killGUI(ud.dom, ud.gui, ud.canvas, ud.g, ud.draw_trans);
+      this.killGUI(ud.dom, ud.gui, ud.canvas, ud.g);
 
       for (let gen of this.generators) {
         gen.destroy();
@@ -1694,9 +1721,9 @@ class Curve {
       let hasGUI = this.uidata !== undefined;
       let olduidata = this.uidata;
 
-      if (hasGUI) {
+      if (hasGUI && olduidata) {
         let ud = olduidata;
-        this.killGUI(ud.dom, ud.gui, ud.canvas, ud.g, ud.draw_trans);
+        this.killGUI(ud.dom, ud.gui, ud.canvas, ud.g);
       }
 
       let gen = this.switchGenerator(CurveTypes.BSPLINE);
@@ -1708,7 +1735,7 @@ class Curve {
       gen.reset();
       gen.loadJSON(obj);
 
-      if (hasGUI) {
+      if (hasGUI && olduidata) {
         let ud = olduidata;
         this.makeGUI(ud.dom, ud.gui, ud.canvas, ud.g, ud.draw_trans);
       }
@@ -1722,9 +1749,9 @@ class Curve {
     let hasGUI = this.uidata !== undefined;
     let olduidata = this.uidata;
 
-    if (hasGUI) {
+    if (hasGUI && olduidata) {
       let ud = olduidata;
-      this.killGUI(ud.dom, ud.gui, ud.canvas, ud.g, ud.draw_trans);
+      this.killGUI(ud.dom, ud.gui, ud.canvas, ud.g);
     }
 
     if (this.setting_id === undefined) {
@@ -1746,7 +1773,7 @@ class Curve {
 
     this.generators.active = this.generators[obj.active_generator];
 
-    if (hasGUI) {
+    if (hasGUI && olduidata) {
       let ud = olduidata;
       this.makeGUI(ud.dom, ud.gui, ud.canvas, ud.g, ud.draw_trans);
     }
@@ -1789,10 +1816,10 @@ class Curve {
 
   makeGUI(
     dom: HTMLElement,
-    gui: Gui,
+    gui: UI,
     canvas: HTMLCanvasElement,
     g: CanvasRenderingContext2D,
-    draw_transform: DrawTransform
+    draw_transform: [number, vectormath.Vector2]
   ) {
     this.uidata = {
       dom: dom,
@@ -1803,17 +1830,17 @@ class Curve {
     };
 
     if (this.generators.active.hasGUI) {
-      this.generators.active.killGUI(dom, gui, canvas, g, draw_transform);
+      this.generators.active.killGUI(dom, gui, canvas, g);
     }
 
-    let uinames = {};
+    let uinames = {} as Record<string, number>;
     for (let k in CurveTypes) {
-      let v = CurveTypes[k];
+      let v = CurveTypes[k as keyof typeof CurveTypes];
 
       k = k[0].toUpperCase() + k.slice(1, k.length).toLowerCase();
       k = k.replace(/_/g, " ");
 
-      uinames[k] = v;
+      uinames[k as keyof typeof CurveTypes] = v;
     }
 
     //listenum(path, name, enummap, defaultval, callback)
@@ -1838,17 +1865,11 @@ class Curve {
     return this.uidata !== undefined;
   }
 
-  killGUI(
-    dom: HTMLElement,
-    gui: Gui,
-    canvas: HTMLCanvasElement,
-    g: CanvasRenderingContext2D,
-    draw_transform: DrawTransform
-  ) {
-    this.uidata.listenum.remove();
+  killGUI(dom: HTMLElement, gui: UI, canvas: HTMLCanvasElement, g: CanvasRenderingContext2D) {
+    this.uidata?.listenum?.remove();
 
     for (let gen of this.generators) {
-      this.generators.active.killGUI(dom, gui, canvas, g, draw_transform);
+      this.generators.active.killGUI(dom, gui, canvas, g);
     }
 
     this.uidata = undefined;
@@ -1856,7 +1877,11 @@ class Curve {
     return this;
   }
 
-  draw(canvas: HTMLCanvasElement, g: CanvasRenderingContext2D, draw_transform: DrawTransform) {
+  draw(
+    canvas: HTMLCanvasElement,
+    g: CanvasRenderingContext2D,
+    draw_transform: [number, vectormath.Vector2]
+  ) {
     if (this.uidata === undefined) {
       return;
     }
@@ -1900,7 +1925,7 @@ class Curve {
     for (var i = 0; i < steps; i++, f += df) {
       var val = curve.evaluate(f);
 
-      (i == 0 ? g.moveTo : g.lineTo).call(g, f, val, w, w);
+      (i == 0 ? g.moveTo : g.lineTo).call(g, f, val);
     }
 
     g.strokeStyle = "grey";
@@ -1913,7 +1938,7 @@ class Curve {
       for (var i = 0; i < steps; i++, f += df) {
         var val = this.overlay_curvefunc(f);
 
-        (i == 0 ? g.moveTo : g.lineTo).call(g, f, val, w, w);
+        (i == 0 ? g.moveTo : g.lineTo).call(g, f, val);
       }
 
       g.strokeStyle = "green";
@@ -1936,7 +1961,7 @@ class CurveWidget {
   domparent?: HTMLElement;
   canvas?: HTMLCanvasElement;
   g?: CanvasRenderingContext2D;
-  gui?: Gui;
+  gui?: UI;
   uidata?: Record<string, any>;
   overlay_curvefunc?: (s: number) => number;
 
@@ -1979,28 +2004,28 @@ class CurveWidget {
     this.draw();
   }
 
-  bind(dom: HTMLElement, gui?: Gui) {
+  bind(dom: HTMLElement, gui: UI) {
     this.canvas = document.createElement("canvas");
     this.canvas.width = 200;
     this.canvas.height = 200;
-    this.g = this.canvas.getContext("2d");
+    this.g = this.canvas.getContext("2d")!;
 
     this.gui = gui;
     this.domparent = dom;
 
-    this.canvas["class"] = "closed";
-    this.canvas.style["class"] = "closed";
+    this.canvas.setAttribute("class", "closed");
+    this.canvas.className = "closed";
 
     dom.appendChild(this.canvas);
 
     this.curve.makeGUI(dom, gui, this.canvas, this.g, this.draw_transform());
   }
 
-  draw_transform(g?: CanvasRenderingContext2D) {
-    var sz = Math.min(this.canvas.width, this.canvas.height);
+  draw_transform(g?: CanvasRenderingContext2D): [number, vectormath.Vector2] {
+    var sz = Math.min(this.canvas!.width, this.canvas!.height);
     sz *= 0.8;
 
-    var pan = [0.1, -1.1];
+    var pan = new Vector2([0.1, -1.1]);
 
     if (g != undefined) {
       g.lineWidth /= sz;
@@ -2018,11 +2043,11 @@ class CurveWidget {
   set closed(val) {
     //this.canvas.style["visibility"] = val ? "collapse" : "visible"
     if (val && !this._closed) {
-      this.curve.killGUI(this.domparent, this.gui, this.canvas, this.g, this.draw_transform());
-      this.canvas.remove();
+      this.curve.killGUI(this.domparent!, this.gui!, this.canvas!, this.g!);
+      this.canvas!.remove();
     } else if (!val && this._closed) {
-      this.domparent.appendChild(this.canvas);
-      this.curve.makeGUI(this.domparent, this.gui, this.canvas, this.g, this.draw_transform());
+      this.domparent!.appendChild(this.canvas!);
+      this.curve.makeGUI(this.domparent!, this.gui!, this.canvas!, this.g!, this.draw_transform());
       this.redraw();
     }
 
@@ -2030,13 +2055,13 @@ class CurveWidget {
   }
 
   draw() {
-    if (this.canvas === undefined) {
+    if (!this.canvas || !this.g) {
       return;
     }
 
     var g = this.g;
-    var w = this.canvas.width,
-      h = this.canvas.height;
+    var w = this.canvas.width;
+    var h = this.canvas.height;
 
     g.clearRect(0, 0, w, h);
 
@@ -2097,10 +2122,10 @@ var load_setting = function load_setting(key: string) {
 };
 
 class ObjectPath extends Array {
-  constructor(path: string) {
+  constructor(pathIn: string) {
     super();
-    console.log(path);
-    path = path.split(".");
+    console.log(pathIn);
+    const path = pathIn.split(".");
 
     for (var key of path) {
       this.push(key);
@@ -2114,7 +2139,7 @@ class UI {
   name: string;
   storagePrefix: string;
   dat: dat1.GUIInstance;
-  controls: dat1.DatController[];
+  controls: (dat1.DatController | UI)[];
   curve_widgets: CurveWidget[];
   panelmap: Record<string, UI>;
   _last_closed: boolean;
@@ -2183,7 +2208,7 @@ class UI {
     }
   }
 
-  loadVisibility(buf: any) {
+  loadVisibility(buf?: any) {
     let ok = true;
 
     if (buf === undefined) {
@@ -2212,7 +2237,7 @@ class UI {
 
   toJSON() {
     let ret = {
-      panels: {},
+      panels: {} as any,
       opened: !this.dat.closed,
     };
 
@@ -2277,12 +2302,12 @@ class UI {
     var f = this.dat.addFolder(name);
     f.open();
 
-    f = new UI(this.storagePrefix + "_" + name, this.state, name, this, f);
-    this.controls.push(f);
+    const f2 = new UI(this.storagePrefix + "_" + name, this.state, name, this, f);
+    this.controls.push(f2 as unknown as dat1.DatController);
 
-    this.panelmap[name] = f;
+    this.panelmap[name] = f2;
 
-    return f;
+    return f2;
   }
 
   close() {
@@ -2311,11 +2336,11 @@ class UI {
   }
 
   _path_get(path: string | ObjectPath) {
-    if (typeof path == "string" || path instanceof String) {
+    if (typeof path == "string") {
       path = new ObjectPath(path);
     }
 
-    var obj = this.state;
+    var obj = this.state as any;
     var parentobj = undefined;
 
     for (var key of path) {
@@ -2328,7 +2353,7 @@ class UI {
   }
 
   _path_set(path: ObjectPath, val: any) {
-    var obj = this.state;
+    var obj = this.state as any;
 
     for (var i = 0; i < path.length - 1; i++) {
       obj = obj[path[i]];
@@ -2340,7 +2365,7 @@ class UI {
   }
 
   check(path: string | ObjectPath, name: string) {
-    path = new ObjectPath(path);
+    path = typeof path === "string" ? new ObjectPath(path) : path;
     var id = name.replace(/ /g, "_");
 
     var iface = {};
@@ -2378,17 +2403,19 @@ class UI {
       defaultval cannot be undefined
     */
   listenum(
-    path: string | ObjectPath,
+    path: string | ObjectPath | undefined,
     name: string,
     enummap: Record<string, number>,
     defaultval?: number | string,
     callback?: (val: any) => void
   ) {
-    path = path !== undefined ? new ObjectPath(path) : undefined;
+    if (typeof path === 'string') {
+      path = new ObjectPath(path)
+    }
 
     var id = name.replace(/ /g, "_");
-
-    var iface = {};
+    
+    var iface = {} as any;
     var this2 = this;
     var is_num = false;
 
@@ -2441,7 +2468,7 @@ class UI {
   }
 
   getroot() {
-    let p = this;
+    let p = this as UI;
 
     while (p.parent !== undefined) {
       p = p.parent;
@@ -2463,11 +2490,10 @@ class UI {
     }
 
     for (var i = 0; i < this.controls.length; i++) {
-      if (!(this.controls[i] instanceof UI)) {
-        continue;
+      const con = this.controls[i];
+      if (con instanceof UI) {
+        con.on_tick();
       }
-
-      this.controls[i].on_tick();
     }
 
     //update visibility of curve widgets
@@ -2486,9 +2512,9 @@ class UI {
 
     var l = this.dat.add({ bleh: "name" }, "bleh");
 
-    var parent = l.domElement.parentElement.parentElement.parentElement;
+    var parent = l.domElement!.parentElement!.parentElement!.parentElement!;
 
-    parent["class"] = parent.style["class"] = "closed";
+    parent.className = "closed";
 
     cw.bind(parent, this);
     cw.draw();
@@ -2501,7 +2527,7 @@ class UI {
   }
 
   slider(
-    path: string | ObjectPath,
+    path: string | ObjectPath | undefined,
     name: string,
     defaultval: number,
     min: number,
@@ -2511,10 +2537,10 @@ class UI {
     do_redraw?: boolean,
     callback?: (val: number) => void
   ) {
-    path = path !== undefined ? new ObjectPath(path) : undefined;
+    path = path && typeof path === 'string' ? new ObjectPath(path) : undefined;
     var id = name.replace(/ /g, "_");
 
-    var iface = {};
+    var iface = {} as any;
     var this2 = this;
 
     if (defaultval === undefined) {
