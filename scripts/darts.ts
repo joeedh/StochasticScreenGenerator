@@ -137,6 +137,12 @@ const DartsGenerator = class DartsGenerator extends MaskGenerator {
     //console.log("tries", tries);
 
     for (let si = 0; si < steps; si++) {
+      // x/y/color/bad are read after the inner `tri` loop (the var->let cleanup
+      // block-scoped them into the tri loop); keep them at si-loop scope.
+      let x = 0;
+      let y = 0;
+      let color = 0;
+      let bad = false;
       let maxdis = undefined;
       let maxx = 0;
       let maxy = 0;
@@ -147,8 +153,6 @@ const DartsGenerator = class DartsGenerator extends MaskGenerator {
       for (let tri = 0; tri < tries; tri++) {
         if (cells.length == 0) break; //should never happen (not implementing full maximal), but still. . .
 
-        let x: number;
-        let y: number;
         let ci: number;
         const rsqr3 = Math.pow(r * (1.0 + DART_MAX_SPACING), 2.0);
 
@@ -256,7 +260,7 @@ const DartsGenerator = class DartsGenerator extends MaskGenerator {
 
         if (bad) continue;
 
-        if (maxdis === undefined || mindis > maxdis) {
+        if (maxdis === undefined || mindis! > maxdis) {
           maxdis = mindis === undefined ? 1 : mindis;
           maxx = x;
           maxy = y;
@@ -350,11 +354,12 @@ const DartsGenerator = class DartsGenerator extends MaskGenerator {
     steps = steps == undefined ? 5 : steps;
 
     const ps = this.points;
+    const fft = this.fft!;
 
     this.update_fscale();
 
-    this.fft.add_points(ps, this.fscale, this.fft.totpoint, ps.length / PTOT);
-    this.fft.raster(this.fft_image);
+    fft.add_points(ps, this.fscale, fft.totpoint, ps.length / PTOT);
+    fft.raster(this.fft_image);
 
     //check last 5 points
     const ps2 = [];
@@ -376,11 +381,11 @@ const DartsGenerator = class DartsGenerator extends MaskGenerator {
     let mini = 0;
 
     for (let i = 0; i < ps2.length; i++) {
-      this.fft.remove_points(ps, ps2[i], ps2[i] + 1);
+      fft.remove_points(ps, ps2[i], ps2[i] + 1);
 
       const w2 = this.ff_weight(seed);
       console.log(ps2[i], "fft error estimate", w2);
-      this.fft.add_points(ps, this.fscale, ps2[i], ps2[i] + 1);
+      fft.add_points(ps, this.fscale, ps2[i], ps2[i] + 1);
 
       ws.push(w2);
 
@@ -400,7 +405,7 @@ const DartsGenerator = class DartsGenerator extends MaskGenerator {
     }
 
     for (let i = 0; i < ps2.length; i++) {
-      this.fft.remove_points(ps, ps2[i], ps2[i] + 1);
+      fft.remove_points(ps, ps2[i], ps2[i] + 1);
     }
 
     ps.length -= ps2.length * PTOT;
@@ -410,7 +415,7 @@ const DartsGenerator = class DartsGenerator extends MaskGenerator {
       ps.push(tmp[i]);
     }
 
-    this.fft.add_points(ps, this.fscale, pi, pi + 1);
+    fft.add_points(ps, this.fscale, pi, pi + 1);
     this.regen_spatial();
   }
 
@@ -499,7 +504,7 @@ const DartsGenerator = class DartsGenerator extends MaskGenerator {
 
     this.cur *= 2;
 
-    const newcs = [];
+    const newcs: number[] = [];
     const cs = this.cells;
     const ics = 1.0 / this.cellsize;
 
@@ -529,7 +534,7 @@ const DartsGenerator = class DartsGenerator extends MaskGenerator {
     const ps = this.points;
     const tree = this.regen_spatial();
     const searchr = ics + this.r * 1.5;
-    const newcs = [];
+    const newcs: number[] = [];
 
     for (let ci = 0; ci < cs.length; ci += CTOT) {
       const cx = cs[ci];
@@ -575,7 +580,7 @@ const DartsGenerator = class DartsGenerator extends MaskGenerator {
 
     console.log("cell size:", dimen);
 
-    const cells = (this.cells = []);
+    const cells: number[] = (this.cells = []);
 
     for (let i = 0; i < dimen * dimen; i++) {
       const x = i % dimen;

@@ -1009,7 +1009,7 @@ class MaskGenerator {
     dimen: number,
     appstate: AppState,
     mask_image: ImageData,
-    generators: Array<typeof MaskGenerator>
+    generators?: Array<typeof MaskGenerator>
   ) {
     util.seed(this.config.SEED + this.reset_i);
     this.reset_i++;

@@ -119,7 +119,8 @@ var EmptySlot = {};
 // The Symbol.keystr identity hook returns a string (primitives) or a numeric
 // prototype id (Class()/registerClass); object keys coerce to string anyway, so
 // normalize to string for the keys maps below.
-function keystrOf(item: object): string {
+type Keyable = object | string | number;
+function keystrOf(item: Keyable): string {
   return "" + (item as Record<symbol, () => unknown>)[Symbol.keystr]();
 }
 
@@ -210,8 +211,8 @@ class set {
 
 const _hash_null = {};
 
-class hashtable {
-  items: object[];
+class hashtable<V = unknown> {
+  items: V[];
   _keys: Record<string, number>;
   length: number;
 
@@ -221,13 +222,13 @@ class hashtable {
     this.length = 0;
   }
 
-  set(key: object, val: object) {
+  set(key: Keyable, val: V) {
     const ks = keystrOf(key);
 
     let i;
     if (!(ks in this._keys)) {
       i = this.items.length;
-      this.items.push(0 as unknown as object);
+      this.items.push(0 as unknown as V);
       this._keys[ks] = i;
 
       this.length++;
@@ -238,7 +239,7 @@ class hashtable {
     this.items[i] = val;
   }
 
-  remove(key: object) {
+  remove(key: Keyable) {
     const ks = keystrOf(key);
 
     if (!(ks in this._keys)) {
@@ -247,16 +248,16 @@ class hashtable {
     }
 
     const i = this._keys[ks];
-    this.items[i] = _hash_null;
+    this.items[i] = _hash_null as unknown as V;
     delete this._keys[ks];
     this.length--;
   }
 
-  has(key: object) {
+  has(key: Keyable) {
     return keystrOf(key) in this._keys;
   }
 
-  get(key: object) {
+  get(key: Keyable): V | undefined {
     const ks = keystrOf(key);
     if (!(ks in this._keys)) {
       console.trace("Warning, item not in hash", ks);
@@ -266,7 +267,7 @@ class hashtable {
     return this.items[this._keys[ks]];
   }
 
-  add(key: object, val: object) {
+  add(key: Keyable, val: V) {
     return this.set(key, val);
   }
 
@@ -286,7 +287,7 @@ class hashtable {
     return ret;
   }
 
-  forEach(cb: (key: string, val: object) => void, thisvar?: object) {
+  forEach(cb: (key: string, val: V) => void, thisvar?: object) {
     if (thisvar == undefined) thisvar = self;
 
     for (const k in this._keys) {

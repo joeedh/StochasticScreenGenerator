@@ -27,7 +27,7 @@ const _sin_table = (function () {
   const PIOVER2 = Math.PI / 2.0;
 
   return {
-    sin: function (s) {
+    sin: function (s: number) {
       i = ~~(s * 0.15915494309189535 * 32768);
       i = i & 32767;
       //i = i < 0 ? i + 32768 : i;
@@ -35,7 +35,7 @@ const _sin_table = (function () {
       return table[i];
     },
 
-    cos: function (s) {
+    cos: function (s: number) {
       s += 1.5707963267948966; //PIOVER2;
       i = ~~(s * 0.15915494309189535 * 32768);
       i = i & 32767;
@@ -88,8 +88,8 @@ class FFT {
   radial: { average: Float64Array; totals: Float64Array } | undefined;
   fft: Float64Array;
   rand: util.MersenneRandom;
-  fft_pointcachefx: util.hashtable;
-  fft_pointcachefy: util.hashtable;
+  fft_pointcachefx: util.hashtable<number>;
+  fft_pointcachefy: util.hashtable<number>;
   fmin: number;
   fmax: number;
   jitter: number;
@@ -103,8 +103,8 @@ class FFT {
 
     this.rand = new util.MersenneRandom();
 
-    this.fft_pointcachefx = new util.hashtable();
-    this.fft_pointcachefy = new util.hashtable();
+    this.fft_pointcachefx = new util.hashtable<number>();
+    this.fft_pointcachefy = new util.hashtable<number>();
     //    this.fft_pointcachefmin = new util.hashtable();
     //      this.fft_pointcachefmax = new util.hashtable();
 
@@ -121,7 +121,7 @@ class FFT {
     this.totpoint = 0;
   }
 
-  remove_points(ps: number[], i1: number, i2: number, idxoff: number) {
+  remove_points(ps: number[], i1: number, i2: number, idxoff?: number) {
     idxoff = idxoff == undefined ? 0 : idxoff;
     const size = this.size;
     const fft = this.fft;
@@ -134,7 +134,7 @@ class FFT {
       for (let i = 0; i < size * size; i++) {
         const ifx = i % size;
         const ify = ~~(i / size);
-        const ret = this.calc_fxfy(px, py, ifx, ify);
+        const ret = this.calc_fxfy(px!, py!, ifx, ify);
         const fx = ret[0];
         const fy = ret[1];
 
@@ -151,7 +151,7 @@ class FFT {
 
   //if image is undefined, it will create and return one
   //image MUST match dimensions of fft
-  raster(image: ImageData): ImageData {
+  raster(image?: ImageData): ImageData {
     const fft = this.fft;
     const size = this.size;
     const totpoint = this.totpoint;
@@ -235,8 +235,8 @@ class FFT {
     return image;
   }
 
-  eval_radial(t: number): number {
-    if (this.radial == undefined) return;
+  eval_radial(t: number): number | undefined {
+    if (this.radial == undefined) return undefined;
 
     const ri = ~~(t * this.radial.average.length * 0.99999999);
     const tot = this.radial.totals[ri];
@@ -329,7 +329,7 @@ class FFT {
     let first = 1;
 
     for (let i = 0; i < steps; i++, t += dt) {
-      let f = this.eval_radial(t);
+      let f = this.eval_radial(t)!;
 
       //if (f < 0) continue; //fft wants us to skip this t value
       f = 1.0 - f;
@@ -390,7 +390,7 @@ class FFT {
     return ret;
   }
 
-  add_points(ps: number[], scale: number, i1: number, i2: number, idxoff: number) {
+  add_points(ps: number[], scale: number, i1: number, i2: number, idxoff?: number) {
     idxoff = idxoff == undefined ? 0 : idxoff;
 
     i1 *= PTOT;
