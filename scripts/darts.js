@@ -2,8 +2,8 @@
 var _darts = undefined;
 
 define([
-  "util", "const", "interface", "fft", "presets"
-], function(util, cconst, sinterface, fft, presets) {
+  "util", "const", "interface", "fft", "presets", "ui"
+], function(util, cconst, sinterface, fft, presets, ui) {
   'use strict';
   
   var exports = _darts = {};
@@ -36,6 +36,10 @@ define([
       this.hlvl = this.hmul = this.hsteps = undefined;
       this.maxgen = undefined;
       this.cur = 0;
+
+      if (window.RADIUS_CURVE === undefined) {
+        window.RADIUS_CURVE = new ui.Curve("RADIUS_CURVE");
+      }
     }
     
     static build_ui(gui) {
