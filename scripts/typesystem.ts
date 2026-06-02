@@ -52,7 +52,10 @@ const handle_statics = function (cls: ClassFunc, parent: ClassFunc | undefined) 
       const v = parent[k];
 
       //only inherit static methods added to parent with this module
-      if ((v == undefined || (typeof v === "function" && "_is_static_method" in v)) && !(k in cls)) {
+      if (
+        (v == undefined || (typeof v === "function" && "_is_static_method" in v)) &&
+        !(k in cls)
+      ) {
         cls[k] = v;
       }
     }
@@ -75,7 +78,11 @@ const init_prototype = function init_prototype(cls: ClassFunc, proto: Record<str
 
   return cls.prototype;
 };
-const inherit = function inherit(cls: ClassFunc, parent: ClassFunc, proto: Record<string, unknown>) {
+const inherit = function inherit(
+  cls: ClassFunc,
+  parent: ClassFunc,
+  proto: Record<string, unknown>
+) {
   cls.prototype = Object.create(parent.prototype);
   init_prototype(cls, proto);
 

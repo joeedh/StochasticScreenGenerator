@@ -362,7 +362,7 @@ let TTOT = 6;
 
 let path_eval_cache = util.cachering.fromConstructor(vectormath.Vector2, 64);
 
-let Path = class Path extends Array<number> {
+class Path extends Array<number> {
   pi: any;
   last_startx: any;
   last_starty: any;
@@ -1120,7 +1120,7 @@ let Path = class Path extends Array<number> {
       ti2 += TTOT;
     }
   }
-};
+}
 
 let SmoothedMaskGenerator = class SmoothedMaskGenerator extends sinterface.MaskGenerator {
   cmyk_tick: number;
@@ -1130,7 +1130,7 @@ let SmoothedMaskGenerator = class SmoothedMaskGenerator extends sinterface.MaskG
   cur_t_i: number;
   image: ImageData | undefined;
   maxgen: number;
-  paths: InstanceType<typeof Path>[];
+  paths: Path[];
   smooth_i: number;
   smooth_mul: number;
   tick: number;

@@ -1040,7 +1040,6 @@ class BaseVector {
   static inherit(cls: typeof BaseVector, vectorsize: number) {
     make_norm_safe_dot(cls);
 
-     
     var f;
     let vectorDotDistance = "f = function vectorDistance(b) {\n";
     for (let i = 0; i < vectorsize; i++) {
@@ -1204,13 +1203,12 @@ class Vector4 extends BaseVector {
 }
 util.registerClass(Vector4);
 
- 
 let _v3nd_n1_normalizedDot: Vector3;
- 
+
 let _v3nd_n2_normalizedDot: Vector3;
- 
+
 let _v3nd4_n1_normalizedDot4: Vector3;
- 
+
 let _v3nd4_n2_normalizedDot4: Vector3;
 
 class Vector3 extends BaseVector {

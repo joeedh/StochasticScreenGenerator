@@ -347,7 +347,7 @@ const MitchellGenerator = class MitchellGenerator extends MaskGenerator {
     const rd = ~~(searchr * csize + 1);
     const offs = cconst.get_searchoff(rd);
 
-    ((x = ps[pi]), (y = ps[pi + 1]));
+    (x = ps[pi]), (y = ps[pi + 1]);
     const ix = ~~(x * csize);
     const iy = ~~(y * csize);
 
@@ -654,9 +654,9 @@ const MitchellGenerator = class MitchellGenerator extends MaskGenerator {
 
         found = false;
         mindis = 1e17;
-        ((sumw = 0), (sumtot = 0));
+        (sumw = 0), (sumtot = 0);
 
-        ((ix = ~~(x1 * csize * 0.9999)), (iy = ~~(y1 * csize * 0.9999)));
+        (ix = ~~(x1 * csize * 0.9999)), (iy = ~~(y1 * csize * 0.9999));
         const gidx = (iy * csize + ix) * GTOT;
 
         //sumw = cgrid[gidx+GTOTW] == 0 ? 0 : cgrid[gidx+GW] / cgrid[gidx+GTOTW];
@@ -730,7 +730,7 @@ const MitchellGenerator = class MitchellGenerator extends MaskGenerator {
       ps[pi + PR] = ps[pi + PR2] = r;
       ps[pi + PD] = ps[pi + POGEN] = pi / PTOT; //real generation number
 
-      ((ix = ~~(x * csize)), (iy = ~~(y! * csize)));
+      (ix = ~~(x * csize)), (iy = ~~(y! * csize));
 
       this.updateGrid(ctx, pi);
       this.kdtree.insert(ps[pi], ps[pi + 1], pi);

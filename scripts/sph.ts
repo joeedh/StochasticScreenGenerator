@@ -233,9 +233,15 @@ const SPHGenerator = class SPHGenerator extends iface.MaskGenerator {
 
     //sph_presets
     let sph_val = "Simple";
-    panel2.listenum(undefined, "preset", list as unknown as Record<string, number>, sph_val, function (val: string) {
-      sph_val = val;
-    });
+    panel2.listenum(
+      undefined,
+      "preset",
+      list as unknown as Record<string, number>,
+      sph_val,
+      function (val: string) {
+        sph_val = val;
+      }
+    );
 
     panel2.button("load_preset", "Load SPH Preset", function () {
       SPH_CURVE.loadJSON((sph_presets.presets as Record<string, unknown>)[sph_val]);

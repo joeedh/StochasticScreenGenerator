@@ -8,7 +8,7 @@ const config = {
   NUM_TILES: 5,
   TEST_TILES: 15,
 };
-const Tile = class Tile {
+class Tile {
   idx: number;
   points: number[];
 
@@ -16,10 +16,11 @@ const Tile = class Tile {
     this.idx = idx;
     this.points = [];
   }
-};
+}
+
 const TileOptGenerator = class TileOptGenerator extends sinterface.MaskGenerator {
-  tiles: Array<InstanceType<typeof Tile>>;
-  instances: Array<{ tile: InstanceType<typeof Tile>; tx: number; ty: number }>;
+  tiles: Tile[];
+  instances: { tile: Tile; tx: number; ty: number }[];
   numtiles: number;
   testtiles: number;
   celldimen: number;

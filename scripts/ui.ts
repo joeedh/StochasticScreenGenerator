@@ -347,7 +347,7 @@ class BSplineCurve extends CurveTypeData {
   deg: number;
   recalc: number;
   basis_tables: number[][];
-  eidgen: InstanceType<typeof util.IDGen>;
+  eidgen: util.IDGen;
   mpos: number[];
   button?: HTMLElement;
   uidata?: BSplineUIData;
@@ -1418,7 +1418,7 @@ class GuassianCurve extends CurveTypeData {
       false,
       false,
       (val: number) => {
-        ((this.height = val), this.update(), this.redraw());
+        (this.height = val), this.update(), this.redraw();
       }
     );
     this.uidata.oslider = gui.slider(
@@ -1431,7 +1431,7 @@ class GuassianCurve extends CurveTypeData {
       false,
       false,
       (val: number) => {
-        ((this.offset = val), this.update(), this.redraw());
+        (this.offset = val), this.update(), this.redraw();
       }
     );
     this.uidata.dslider = gui.slider(
@@ -1444,7 +1444,7 @@ class GuassianCurve extends CurveTypeData {
       false,
       false,
       (val: number) => {
-        ((this.deviation = val), this.update(), this.redraw());
+        (this.deviation = val), this.update(), this.redraw();
       }
     );
   }

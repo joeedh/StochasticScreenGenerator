@@ -134,7 +134,9 @@ if (String.prototype.contains == undefined) {
 }
 
 // keystr identity hooks for primitive boxes — keyed by the Symbol.keystr slot.
-(String.prototype as unknown as Record<symbol, unknown>)[Symbol.keystr] = function keystr(this: string) {
+(String.prototype as unknown as Record<symbol, unknown>)[Symbol.keystr] = function keystr(
+  this: string
+) {
   return this;
 };
 const primitiveKeystr = function keystr(this: number | boolean) {

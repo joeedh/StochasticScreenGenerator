@@ -277,7 +277,7 @@ class MaskGenerator {
 
   dilute_small_mask: boolean;
   reset_i: number;
-  masks: Array<InstanceType<typeof Mask>>;
+  masks: Mask[];
   appstate: AppState;
   colors: number[][];
   config: MaskConfig;
@@ -424,7 +424,7 @@ class MaskGenerator {
       let _i = 0;
 
       while (x * x + y * y > 1.0) {
-        ((x = ff_rand.random()), (y = ff_rand.random()));
+        (x = ff_rand.random()), (y = ff_rand.random());
 
         if (_i++ > 1000) {
           console.log("infinite loop! eek!");
@@ -517,7 +517,7 @@ class MaskGenerator {
       let x;
       let y;
 
-      ((x = ps2[pi]), (y = ps2[pi + 1]));
+      (x = ps2[pi]), (y = ps2[pi + 1]);
 
       x = Math.floor(x * msize) / msize;
       y = Math.floor(y * msize) / msize;

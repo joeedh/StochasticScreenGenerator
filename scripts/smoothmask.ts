@@ -134,7 +134,7 @@ class BinaryDecoder {
   }
 }
 
-const MaskPoint = class MaskPoint {
+class MaskPoint {
   startx: number;
   starty: number;
   id: number;
@@ -499,10 +499,10 @@ const MaskPoint = class MaskPoint {
 
     return ret;
   }
-};
+}
 const PointSet = class PointSet {
   blocksize: number;
-  points: InstanceType<typeof MaskPoint>[];
+  points: MaskPoint[];
   inverse_tone_curve: number[];
 
   constructor(blocksize?: number) {

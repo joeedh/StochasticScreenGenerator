@@ -275,7 +275,7 @@ const DartsGenerator = class DartsGenerator extends MaskGenerator {
         bad = false;
       }
 
-      ((x = maxx), (y = maxy), (color = maxcolor));
+      (x = maxx), (y = maxy), (color = maxcolor);
 
       if (SCAN_MODE) this.cur--;
 
@@ -291,7 +291,7 @@ const DartsGenerator = class DartsGenerator extends MaskGenerator {
       ps[pi + PR2] = r;
       ps[pi + PCLR] = color;
 
-      ((ps[pi] = x), (ps[pi + 1] = y), (ps[pi + PR] = final_r), (ps[pi + PGEN] = hlvl));
+      (ps[pi] = x), (ps[pi + 1] = y), (ps[pi + PR] = final_r), (ps[pi + PGEN] = hlvl);
 
       //*
       ps[pi + PGEN] = ps.length / PTOT;
