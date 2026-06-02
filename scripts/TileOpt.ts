@@ -26,7 +26,7 @@ const TileOptGenerator = class TileOptGenerator extends sinterface.MaskGenerator
   cellsize: number;
   maxgen: number;
 
-  constructor(appstate, dilute_small_mask: boolean) {
+  constructor(appstate?: AppState, dilute_small_mask?: boolean) {
     super(appstate, dilute_small_mask);
 
     this.tiles = [];

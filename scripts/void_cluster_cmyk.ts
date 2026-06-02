@@ -112,6 +112,8 @@ const VoidClusterGeneratorCMYK = class VoidClusterGeneratorCMYK extends MaskGene
   maxpoints: number;
   colortick: number;
   grids: Float64Array[];
+  grid: Float64Array; // legacy singular alias; never assigned (matches original)
+  midr: number; // legacy field; never assigned (matches original)
   gridsize: number;
   _color: number[];
   cells: number[][];
@@ -125,7 +127,7 @@ const VoidClusterGeneratorCMYK = class VoidClusterGeneratorCMYK extends MaskGene
   xy2grid: (x: number, y: number, size: number) => number[];
   grid2xy: (ix: number, iy: number, size: number) => number[];
 
-  constructor(appstate, dilute_small_mask: boolean) {
+  constructor(appstate?: AppState, dilute_small_mask?: boolean) {
     super(appstate, dilute_small_mask);
 
     this.ignore_initial_points = false;
@@ -135,11 +137,12 @@ const VoidClusterGeneratorCMYK = class VoidClusterGeneratorCMYK extends MaskGene
     this.hlvl = 0;
     this.gen = 0;
 
-    this.grids = undefined;
-    this.gridsize = undefined;
+    // Set to real values in reset(); kept as undefined here to match legacy init.
+    this.grids = undefined as unknown as Float64Array[];
+    this.gridsize = undefined as unknown as number;
 
-    this._color = undefined;
-    this.points = undefined;
+    this._color = undefined as unknown as number[];
+    this.points = undefined as unknown as number[];
   }
 
   static build_ui(gui: any) {
@@ -180,7 +183,7 @@ const VoidClusterGeneratorCMYK = class VoidClusterGeneratorCMYK extends MaskGene
     return ps2;
   }
 
-  gen_initial_blue(cf: MaskConfig, dimen: number, appstate, mask_image: ImageData) {
+  gen_initial_blue(cf: MaskConfig, dimen: number, appstate?: AppState, mask_image?: ImageData) {
     const midsize = this.midsize;
     const midr = this.start_r;
     const ps = this.points;
@@ -226,7 +229,7 @@ const VoidClusterGeneratorCMYK = class VoidClusterGeneratorCMYK extends MaskGene
       //*/
   }
 
-  gen_initial_structured(dimen: number, appstate, mask_image: ImageData) {
+  gen_initial_structured(dimen: number, appstate?: AppState, mask_image?: ImageData) {
     const ps = this.points;
     const repeat = ~~(dimen / 8);
     const midr = this.midr;
@@ -643,13 +646,13 @@ const VoidClusterGeneratorCMYK = class VoidClusterGeneratorCMYK extends MaskGene
 
     const idxs3 = [];
     const cs2 = [];
-    let minidx = undefined;
-    let minval = undefined;
+    let minidx: number | undefined = undefined;
+    let minval: number | undefined = undefined;
     const joint = cf.MAKE_JOINT;
 
     for (let i = 0; i < idxs.length; i++) {
       if (cs[i] != empty) {
-        if (minval === undefined || cs[i] < minval) {
+        if (minval === undefined || cs[i]! < minval) {
           minidx = i;
           minval = cs[i];
         }
@@ -679,7 +682,7 @@ const VoidClusterGeneratorCMYK = class VoidClusterGeneratorCMYK extends MaskGene
 
     mini2 = 0;
 
-    minri = minidx;
+    minri = minidx!;
     mini = cells[minri];
 
     if (mini < 0) {

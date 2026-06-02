@@ -1,8 +1,9 @@
 if (Array.prototype.fill == undefined) {
-  Array.prototype.fill = function (val, a, b) {
+  Array.prototype.fill = function <T>(this: T[], val: T, a = 0, b = this.length): T[] {
     for (let i = a; i < b; i++) {
       this[i] = val;
     }
+    return this;
   };
 }
 

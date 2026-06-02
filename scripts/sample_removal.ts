@@ -13,8 +13,8 @@ class RemovalGenerator extends MaskGenerator {
 
   step(custom_steps?: number) {}
 
-  reset(appstate?: AppState) {
-    super.reset(...arguments);
+  reset(dimen: number, appstate: AppState, mask_image: ImageData) {
+    super.reset(dimen, appstate, mask_image);
   }
 
   draw(g: CanvasRenderingContext2D) {
@@ -25,7 +25,7 @@ class RemovalGenerator extends MaskGenerator {
   next_level() {}
 
   regen_spatial() {
-    super.regen_spatial();
+    return super.regen_spatial();
   }
 }
 util.registerClass(RemovalGenerator);

@@ -6,7 +6,7 @@ import * as cconst from "./const.js";
 const Class = util.Class;
 const MaskGenerator = sinterface.MaskGenerator;
 
-window.decompose = function decompose(base: number, a: number): number[] {
+const decompose = function decompose(base: number, a: number): number[] {
   let _i = 0;
   const n = Math.floor(Math.log(a) / Math.log(2));
   //a = Math.pow(base, n);
@@ -37,7 +37,7 @@ window.decompose = function decompose(base: number, a: number): number[] {
 };
 window.decompose = decompose;
 
-window.bxor = function bxor(base: number, a: number, b: number): number {
+const bxor = function bxor(base: number, a: number, b: number): number {
   const b1 = decompose(base, a);
   const b2 = decompose(base, b);
   const len = Math.max(b1.length, b2.length);
@@ -67,15 +67,15 @@ class BayerGenerator extends MaskGenerator {
   maxgen: number;
 
   constructor() {
-    super(...arguments);
+    super();
 
     this.maxgen = 0;
   }
 
   step() {}
 
-  reset(dimen: number) {
-    super.reset(...arguments);
+  reset(dimen: number, appstate: AppState, mask_image: ImageData) {
+    super.reset(dimen, appstate, mask_image);
 
     this.dimen = dimen;
 
@@ -228,8 +228,8 @@ class BayerGenerator extends MaskGenerator {
         const a2 = a && 1 << j;
         const b2 = b && 1 << j;
 
-        v |= (1 << bit++) * (a2 != 0);
-        v |= (1 << bit++) * (b2 != 0);
+        v |= (1 << bit++) * +(a2 != 0);
+        v |= (1 << bit++) * +(b2 != 0);
       }
 
       //if (ix % 2 == 0) {
@@ -239,7 +239,7 @@ class BayerGenerator extends MaskGenerator {
       //}
 
       const M = 10;
-      let v = 0;
+      v = 0;
       let mask = M - 1;
       const xc = ix ^ iy;
       const yc = ix % 2 ? iy : ix;
