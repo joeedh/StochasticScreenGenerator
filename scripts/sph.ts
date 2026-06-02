@@ -97,7 +97,7 @@ const config = {
   //*/
 
 const gen_curve = function (s: number, ctx?: iface.MaskConfig): number {
-  ctx = ctx === undefined ? exports : ctx;
+  ctx = ctx === undefined ? (config as unknown as iface.MaskConfig) : ctx;
 
   /*
     s = (1.0-s)*(1.0-s);
@@ -107,6 +107,7 @@ const gen_curve = function (s: number, ctx?: iface.MaskConfig): number {
   return ctx.GEN_CURVE.evaluate(s);
 };
 const gen_curve_inv = function (s: number, ctx?: iface.MaskConfig): number {
+  ctx = ctx === undefined ? (config as unknown as iface.MaskConfig) : ctx;
   /*
     let f;
     
@@ -129,6 +130,7 @@ const gen_curve_inv = function (s: number, ctx?: iface.MaskConfig): number {
     *but only if if TONE_IN_SOLVER is off*
    */
 const tonefunc = function (gen: number, ctx?: iface.MaskConfig): number {
+  ctx = ctx === undefined ? (config as unknown as iface.MaskConfig) : ctx;
   return ctx.TONE_CURVE.evaluate(gen);
   /*
     gen = 1.0 - gen;
@@ -137,7 +139,7 @@ const tonefunc = function (gen: number, ctx?: iface.MaskConfig): number {
     gen = 1.0 - gen;
     //*/
 
-  const off = ctx.GENSTART;
+  const off = ctx!.GENSTART;
   //off = ctx.EXPONENT;
   gen = Math.max((gen - off) / (1.0 - off), 0.0);
 
@@ -150,6 +152,7 @@ const tonefunc = function (gen: number, ctx?: iface.MaskConfig): number {
   return gen;
 };
 const tonefunc_inv = function (f: number, ctx?: iface.MaskConfig): number {
+  ctx = ctx === undefined ? (config as unknown as iface.MaskConfig) : ctx;
   return ctx.TONE_CURVE.inverse(f);
 };
 const gridoffs: number[][] = [
@@ -222,7 +225,7 @@ const SPHGenerator = class SPHGenerator extends iface.MaskGenerator {
 
     panel2.close();
 
-    const list = {};
+    const list: Record<string, string> = {};
 
     for (const k in sph_presets.presets) {
       list[k] = k;
@@ -230,12 +233,12 @@ const SPHGenerator = class SPHGenerator extends iface.MaskGenerator {
 
     //sph_presets
     let sph_val = "Simple";
-    panel2.listenum(undefined, "preset", list, sph_val, function (val: string) {
+    panel2.listenum(undefined, "preset", list as unknown as Record<string, number>, sph_val, function (val: string) {
       sph_val = val;
     });
 
     panel2.button("load_preset", "Load SPH Preset", function () {
-      SPH_CURVE.loadJSON(sph_presets.presets[sph_val]);
+      SPH_CURVE.loadJSON((sph_presets.presets as Record<string, unknown>)[sph_val]);
       SPH_CURVE.update();
       SPH_CURVE.widget.draw();
       SPH_CURVE.widget.save();
@@ -289,7 +292,7 @@ const SPHGenerator = class SPHGenerator extends iface.MaskGenerator {
       gen = Math.fract(gen * Math.PI * 363.324 + y * 23.24);
 
       if (TONE_IN_SOLVER) {
-        gen = tonefunc(gen, cconst);
+        gen = tonefunc(gen, cconst as unknown as iface.MaskConfig);
       } else {
         //gen = Math.sqrt(gen);
         gen = Math.pow(gen, PREPOWER);
@@ -311,7 +314,7 @@ const SPHGenerator = class SPHGenerator extends iface.MaskGenerator {
     const genstart = totpoint * ctx.GENSTART;
     const maxgen = totpoint + genstart;
     const dimen2 = Math.floor(Math.sqrt(totpoint));
-    this.r = undefined;
+    this.r = undefined as unknown as number;
     const mw = this.mask_img.width;
     const mh = this.mask_img.height;
 
@@ -386,7 +389,7 @@ const SPHGenerator = class SPHGenerator extends iface.MaskGenerator {
     }//*/
 
   updateVelocity(ctx: iface.MaskConfig): void {
-    ctx = ctx === undefined ? cconst : ctx;
+    ctx = ctx === undefined ? (cconst as unknown as iface.MaskConfig) : ctx;
 
     const ps = this.points;
 
@@ -418,7 +421,7 @@ const SPHGenerator = class SPHGenerator extends iface.MaskGenerator {
   }
 
   applyVelocity(ctx: iface.MaskConfig): void {
-    ctx = ctx === undefined ? cconst : ctx;
+    ctx = ctx === undefined ? (cconst as unknown as iface.MaskConfig) : ctx;
 
     const ps = this.points;
 
@@ -443,11 +446,11 @@ const SPHGenerator = class SPHGenerator extends iface.MaskGenerator {
     this.r = 0.5 / Math.sqrt(totpoint);
     let sumdis = 0.0;
     let sumtot = 0.0;
-    let searchr;
-    let x1;
-    let y1;
-    let gen1;
-    let pi;
+    let searchr: number;
+    let x1: number;
+    let y1: number;
+    let gen1: number;
+    let pi: number;
 
     const callback = (pi2: number) => {
       if (pi2 == pi) {
@@ -480,7 +483,7 @@ const SPHGenerator = class SPHGenerator extends iface.MaskGenerator {
       sumtot += w;
     };
 
-    let minr = undefined;
+    let minr: number | undefined = undefined;
 
     for (pi = 0; pi < ps.length; pi += PTOT) {
       (x1 = ps[pi]), (y1 = ps[pi + 1]), (gen1 = ps[pi + PGEN]);
@@ -507,7 +510,7 @@ const SPHGenerator = class SPHGenerator extends iface.MaskGenerator {
         //*/
     }
 
-    this.r = minr;
+    this.r = minr!;
   }
 
   jitter(): void {
@@ -550,9 +553,9 @@ const SPHGenerator = class SPHGenerator extends iface.MaskGenerator {
   }
 
   smooth_intern(ctx: iface.MaskConfig): void {
-    ctx = ctx === undefined ? cconst : ctx;
+    ctx = ctx === undefined ? (cconst as unknown as iface.MaskConfig) : ctx;
 
-    window.minfac = window.maxfac = undefined;
+    window.minfac = window.maxfac = undefined as unknown as number;
 
     let param = 0.5 + this.tick * 0.125;
 
@@ -753,7 +756,7 @@ const SPHGenerator = class SPHGenerator extends iface.MaskGenerator {
       const r1 = ps[pi1 + PR];
       const gen1 = ps[pi1 + PGEN];
 
-      threshtot += gen1 < thresh;
+      threshtot += +(gen1 < thresh);
 
       maxr = maxr === undefined ? r1 : Math.max(r1, maxr);
     }
@@ -783,7 +786,7 @@ const SPHGenerator = class SPHGenerator extends iface.MaskGenerator {
         searchr = r1 * ctx.SEARCHRAD2;
         searchr3 = searchr;
 
-        testgen = false;
+        testgen = 0;
       } else {
         const fac = threshtot / (ps.length / PTOT);
 
@@ -792,7 +795,7 @@ const SPHGenerator = class SPHGenerator extends iface.MaskGenerator {
 
         r1 = 0.9 / Math.sqrt(ps.length / PTOT);
 
-        testgen = true;
+        testgen = 1;
         searchr = r1 * searchfac;
 
         /*
@@ -902,15 +905,15 @@ const SPHGenerator = class SPHGenerator extends iface.MaskGenerator {
       let report1 = 0;
 
       while (util.time_ms() - start2 < 150) {
-        appstate.step(undefined, report1++);
+        appstate.step(undefined, report1++ > 0);
       }
 
       redraw_all();
 
-      let t = util.time_ms() - first;
-      t = (t / 1000.0).toFixed(1);
+      const t = util.time_ms() - first;
+      const tstr = (t / 1000.0).toFixed(1);
 
-      this.report("time elapsed: ", t + "s");
+      this.report("time elapsed: ", tstr + "s");
       start = util.time_ms();
     }, 100);
   }
