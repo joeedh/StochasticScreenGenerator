@@ -3,3 +3,9 @@
 nodejs/scripts
 nodejs/node_modules
 nodejs/package
+node_modules
+
+# build output / artifacts
+dist
+nodejs/dist
+*.tsbuildinfo

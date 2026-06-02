@@ -1,0 +1,30 @@
+{
+  "compilerOptions": {
+    "strict": true,
+    "strictNullChecks": true,
+    "target": "es2022",
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "forceConsistentCasingInFileNames": true,
+    "useDefineForClassFields": false,
+    "lib": ["DOM", "DOM.Iterable", "ES2022"],
+    "types": []
+  },
+  "include": ["scripts/**/*", "globals.d.ts"],
+  "exclude": [
+    "scripts/require.js",
+    "scripts/dat.gui.js",
+    "scripts/sph_progressive_noise_5/**",
+    "scripts/delaunay.js",
+    "scripts/linear_algebra.js",
+    "scripts/linearsolve.js",
+    "scripts/binomial_table.js",
+    "scripts/derivative_test.js",
+    "node_modules",
+    "dist"
+  ]
+}

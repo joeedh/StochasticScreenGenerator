@@ -1,0 +1,20 @@
+dist
+nodejs/dist
+nodejs/scripts
+nodejs/package
+node_modules
+scripts/require.js
+scripts/dat.gui.js
+scripts/sph_progressive_noise_5
+# Deferred to Phase 6 (only reachable via the stubbed smoothedmask) or dead/empty —
+# still in original AMD/loose form, so keep the formatter off them for now.
+scripts/delaunay.js
+scripts/linear_algebra.js
+scripts/linearsolve.js
+scripts/binomial_table.js
+scripts/sph2.js
+scripts/whitenoise.js
+test/baselines
+examples
+*.png
+*.json

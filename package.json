@@ -1,0 +1,38 @@
+{
+  "name": "stochastic-screen-generator",
+  "version": "0.0.8",
+  "description": "Web + CLI tool for generating blue-noise masks for digital halftoning and stippling.",
+  "author": "Joseph Eagar",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsgo --noEmit && tsgo --noEmit -p nodejs/tsconfig.json",
+    "typecheck:web": "tsgo --noEmit",
+    "typecheck:cli": "tsgo --noEmit -p nodejs/tsconfig.json",
+    "build": "node tools/build.mjs",
+    "build:web": "node tools/build.mjs web",
+    "build:cli": "node tools/build.mjs cli",
+    "serve": "node tools/build.mjs serve",
+    "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js",
+    "lint": "eslint .",
+    "format": "prettier --write ."
+  },
+  "dependencies": {
+    "pngjs": "^3.4.0"
+  },
+  "devDependencies": {
+    "@jest/globals": "^29.7.0",
+    "@pathtx/prettier": "latest",
+    "@types/jest": "^29.5.12",
+    "@types/node": "^22.0.0",
+    "@types/pngjs": "^6.0.5",
+    "@typescript-eslint/eslint-plugin": "^8.0.0",
+    "@typescript-eslint/parser": "^8.0.0",
+    "@typescript/native-preview": "latest",
+    "esbuild": "^0.24.0",
+    "eslint": "^9.0.0",
+    "jest": "^29.7.0",
+    "jest-environment-jsdom": "^29.7.0",
+    "ts-jest": "^29.2.0"
+  }
+}
