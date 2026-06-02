@@ -404,7 +404,7 @@ const MitchellGenerator = class MitchellGenerator extends MaskGenerator {
     const csize2 = csize * 2;
     const ps = this.points;
     const cgrid2 = new Float64Array(csize2 * csize2 * GTOT);
-    const cells2 = [];
+    const cells2: number[] = [];
 
     cgrid2.fill(0, 0, cgrid2.length);
     for (let gi = 0; gi < cgrid2.length; gi += GTOT) {
@@ -542,23 +542,23 @@ const MitchellGenerator = class MitchellGenerator extends MaskGenerator {
     const searchfac = ctx.MITCHELL_FILTERWID;
 
     let totpoint = ps.length / PTOT;
-    let r;
+    let r: number;
 
     if (totpoint >= this.maxpoints) {
       this._done = true;
       return;
     }
 
-    let sumw;
-    let sumtot;
-    let x1;
-    let y1;
-    let r1;
-    let mindis;
-    let found;
-    let off;
-    let searchr;
-    let minw;
+    let sumw: number;
+    let sumtot: number;
+    let x1: number;
+    let y1: number;
+    let r1: number;
+    let mindis: number;
+    let found: boolean;
+    let off: number[];
+    let searchr: number;
+    let minw: number | undefined;
 
     const callback = (pi2: number) => {
       const x2 = ps[pi2];
@@ -614,8 +614,8 @@ const MitchellGenerator = class MitchellGenerator extends MaskGenerator {
       this.maxgen = this.maxpoints;
 
       const maxdis = -1e17;
-      let x = undefined;
-      let y = undefined;
+      let x: number | undefined = undefined;
+      let y: number | undefined = undefined;
       const totcell = this.cells.length / CTOT;
       const tries = ~~(totcell * ctx.MITCHELL_STEPSMUL) + 1; //30;
       const maxr = calcradius(1.0, this.maxpoints, ctx);
@@ -722,7 +722,7 @@ const MitchellGenerator = class MitchellGenerator extends MaskGenerator {
       }
 
       ps[pi] = x;
-      ps[pi + 1] = y;
+      ps[pi + 1] = y!;
 
       //gen will be set in tonePoints()
       //ps[pi+PGEN] = gen;
@@ -730,7 +730,7 @@ const MitchellGenerator = class MitchellGenerator extends MaskGenerator {
       ps[pi + PR] = ps[pi + PR2] = r;
       ps[pi + PD] = ps[pi + POGEN] = pi / PTOT; //real generation number
 
-      ((ix = ~~(x * csize)), (iy = ~~(y * csize)));
+      ((ix = ~~(x * csize)), (iy = ~~(y! * csize)));
 
       this.updateGrid(ctx, pi);
       this.kdtree.insert(ps[pi], ps[pi + 1], pi);
@@ -742,7 +742,7 @@ const MitchellGenerator = class MitchellGenerator extends MaskGenerator {
 
     this.report("Total points:", this.points.length / PTOT, "of", this.maxpoints);
 
-    this.regen_spatial(ctx);
+    this.regen_spatial();
 
     this.raster();
     this.tonePoints();

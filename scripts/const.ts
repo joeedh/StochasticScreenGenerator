@@ -240,7 +240,10 @@ const load = function (obj: Record<string, unknown>) {
 };
 
 interface CurveJSON {
-  points: Array<{
+  // Legacy single-curve format uses points+eidgen; the newer multi-generator
+  // format uses `generators` (surfaced via the index signature) instead, so both
+  // are optional here.
+  points?: Array<{
     0: number;
     1: number;
     eid: number;
@@ -249,7 +252,10 @@ interface CurveJSON {
     tangent: number;
   }>;
   deg?: number;
-  eidgen: { _cur: number };
+  eidgen?: { _cur: number };
+  // curve presets also carry assorted metadata (is_new_curve, setting_id,
+  // generators, ...); model that openly rather than enumerating every key.
+  [key: string]: unknown;
 }
 
 var _configs: object[] = [];

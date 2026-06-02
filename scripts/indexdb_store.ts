@@ -14,10 +14,10 @@ const IndexDBStore = class IndexDBStore {
 
       const res = indexedDB.open(this.dbname, 5);
 
-      res.onupgradeneeded = (event) => {
-        const upgradeDb = event.target.result;
+      res.onupgradeneeded = () => {
+        const upgradeDb = res.result;
 
-        upgradeDb.onerror = (event) => {
+        upgradeDb.onerror = (event: Event) => {
           console.warn("IndexedDBError", event);
           reject();
         };
@@ -31,18 +31,19 @@ const IndexDBStore = class IndexDBStore {
         }
       };
 
-      res.onsuccess = (event) => {
-        const db = event.target.result;
+      res.onsuccess = () => {
+        const db = res.result;
         const tx = db.transaction(this.dbname, "readwrite");
         const store = tx.objectStore(this.dbname);
 
-        store.count().onsuccess = (event) => {
-          if (event.target.result == 0) {
+        const countReq = store.count();
+        countReq.onsuccess = () => {
+          if (countReq.result == 0) {
             store.add({ _key: 0 });
           }
         };
 
-        tx.oncomplete = (event) => {
+        tx.oncomplete = () => {
           this.promise = undefined;
           accept();
         };
@@ -61,15 +62,15 @@ const IndexDBStore = class IndexDBStore {
     this.promise = new Promise((accept, reject) => {
       const connect = () => {
         const res = indexedDB.open(this.dbname, 5);
-        res.onsuccess = (event) => {
-          const db = event.target.result;
+        res.onsuccess = () => {
+          const db = res.result;
 
           accept(db);
         };
 
-        res.onerror = (event) => {
+        res.onerror = () => {
           this.promise = undefined;
-          reject(event.target.error);
+          reject(res.error);
         };
       };
 
@@ -87,15 +88,15 @@ const IndexDBStore = class IndexDBStore {
     return this.promise;
   }
 
-  write(key: string, val) {
+  write(key: string, val: unknown) {
     return new Promise((accept, reject) => {
       this._connect().then((db) => {
-        const tx = db.transaction(this.dbname, "readwrite");
+        const tx = (db as IDBDatabase).transaction(this.dbname, "readwrite");
         const store = tx.objectStore(this.dbname);
         const req = store.getAll();
 
-        req.onsuccess = (event) => {
-          let data = event.target.result;
+        req.onsuccess = () => {
+          let data = req.result as any;
           if (data.length == 0) {
             data = { _key: 0 };
           } else {
@@ -112,12 +113,12 @@ const IndexDBStore = class IndexDBStore {
   keys(): Promise<string[]> {
     return new Promise((accept, reject) => {
       this._connect().then((db) => {
-        const tx = db.transaction(this.dbname, "readwrite");
+        const tx = (db as IDBDatabase).transaction(this.dbname, "readwrite");
         const store = tx.objectStore(this.dbname);
         const req = store.getAll();
 
-        req.onsuccess = (event) => {
-          let data = event.target.result;
+        req.onsuccess = () => {
+          let data = req.result as any;
           if (data.length == 0) {
             data = { _key: 0 };
           } else {
@@ -137,15 +138,15 @@ const IndexDBStore = class IndexDBStore {
     });
   }
 
-  read(key: string, val) {
+  read(key: string, val?: unknown) {
     return new Promise((accept, reject) => {
       this._connect().then((db) => {
-        const tx = db.transaction(this.dbname, "readwrite");
+        const tx = (db as IDBDatabase).transaction(this.dbname, "readwrite");
         const store = tx.objectStore(this.dbname);
         const req = store.getAll();
 
-        req.onsuccess = (event) => {
-          let data = event.target.result;
+        req.onsuccess = () => {
+          let data = req.result as any;
           if (data.length == 0) {
             data = { _key: 0 };
           } else {
