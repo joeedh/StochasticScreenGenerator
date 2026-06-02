@@ -15,13 +15,9 @@ var time_ms = function time_ms() {
 };
 
 //unordered array
-var RandomArray = typesystem.Class([
-  function constructor() {
-    Array.apply(this, arguments);
-  },
-
+class RandomArray<T> extends Array<T> {
   //pop by swapping with last item in unordered array
-  function pop_i(i) {
+  pop_i(i: number): T {
     if (this.length < 2) {
       var ret = this[i];
 
@@ -34,9 +30,9 @@ var RandomArray = typesystem.Class([
     this.length--;
 
     return ret;
-  },
+  }
 
-  function remove(item, no_error) {
+  remove(item: T, no_error?: boolean): void {
     var i = this.indexOf(item);
 
     if (i < 0) {
@@ -49,8 +45,9 @@ var RandomArray = typesystem.Class([
     }
 
     this.pop_i(item);
-  },
-]);
+  }
+}
+typesystem.registerClass(RandomArray);
 
 var cachering = class cachering<T> extends Array<T> {
   cur: number;
@@ -520,9 +517,15 @@ var hashsizes = [
   45803279, 77865577, 132371489, 225031553,
 ];
 
-var IntHash = Class(Array, [
-  function constructor(totelem) {
-    Array.call(this);
+class IntHash extends Array<number> {
+  used: number;
+  cursize: number;
+  totelem: number;
+  forEach_rets: { next(): number[] };
+  get_rets: { next(): number[] };
+
+  constructor(totelem: number) {
+    super();
 
     this.used = 0;
     this.cursize = 0;
@@ -535,9 +538,9 @@ var IntHash = Class(Array, [
     }, 512);
 
     this.nextsize();
-  },
+  }
 
-  function toJSON() {
+  toJSON() {
     var hash = [];
     var totelem = this.totelem;
 
@@ -558,9 +561,9 @@ var IntHash = Class(Array, [
     };
 
     return ret;
-  },
+  }
 
-  Class.static(function fromJSON(obj) {
+  static fromJSON(obj: { totelem: number; hash: number[] }) {
     var ret = new IntHash(obj.totelem - 1);
 
     var hash = obj.hash,
@@ -579,9 +582,9 @@ var IntHash = Class(Array, [
     }
 
     return ret;
-  }),
+  }
 
-  function nextsize() {
+  nextsize() {
     var size = hashsizes[++this.cursize];
     var old = this.length,
       totelem = this.totelem;
@@ -610,10 +613,10 @@ var IntHash = Class(Array, [
 
       this.set(key, vals);
     }
-  },
+  }
 
   //args after key, vals is array of integer values
-  function set(key, vals) {
+  set(key, vals) {
     key = ~~key;
 
     var totelem = this.totelem;
@@ -652,9 +655,9 @@ var IntHash = Class(Array, [
     for (var i = 1; i < totelem; i++) {
       this[h + i] = vals[i - 1];
     }
-  },
+  }
 
-  function forEach(cb, thisvar) {
+  forEach(cb, thisvar) {
     thisvar = thisvar == undefined ? this : thisvar;
 
     var totelem = this.totelem;
@@ -674,9 +677,9 @@ var IntHash = Class(Array, [
 
       cb.call(thisvar, key, vals);
     }
-  },
+  }
 
-  function get(key) {
+  get(key) {
     key = ~~key;
 
     var totelem = this.totelem;
@@ -705,9 +708,9 @@ var IntHash = Class(Array, [
     }
 
     return ret;
-  },
+  }
 
-  function has(key) {
+  has(key) {
     key = ~~key;
 
     var totelem = this.totelem;
@@ -729,11 +732,12 @@ var IntHash = Class(Array, [
     }
 
     return this[h] == key;
-  },
+  }
 
   //function remove(key) {
   //}
-]);
+}
+typesystem.registerClass(IntHash);
 
 var test_inthash = function () {
   var ihash = new IntHash(1);
