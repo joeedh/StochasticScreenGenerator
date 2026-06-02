@@ -2125,6 +2125,7 @@ class UI {
   panelmap: Record<string, UI>;
   _last_closed: boolean;
   uidata?: Record<string, any>;
+  _mode?: number; // app.ts stamps the active MODE onto the generator-UI panel
 
   constructor(
     storagePrefix: string,
@@ -2691,7 +2692,18 @@ class UI {
   ]);
   */
 
+// Module-level "clear all stored UI settings". The legacy AMD module never
+// exported one (app.ts's call was a no-op/crash); provide a real clear here.
+function destroy_all_settings(): void {
+  try {
+    window.localStorage.clear();
+  } catch (e) {
+    console.warn("destroy_all_settings: could not clear localStorage", e);
+  }
+}
+
 export {
+  destroy_all_settings,
   CURVE_VERSION,
   binomial,
   CurveTypes,

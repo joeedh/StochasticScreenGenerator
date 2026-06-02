@@ -273,6 +273,7 @@ class MaskConfig {
 class MaskGenerator {
   static enumName: string;
   static order: number;
+  static destroy_all_settings?: () => void;
 
   dilute_small_mask: boolean;
   reset_i: number;

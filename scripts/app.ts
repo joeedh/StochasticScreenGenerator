@@ -75,7 +75,7 @@ const sin_table = (function () {
 window.sin_table = sin_table;
 
 class AppState {
-  _gen_ui_cache;
+  _gen_ui_cache: Record<number, unknown>;
   generator: MaskGenerator | undefined;
   hist: Histogram;
   report_queue: string[];
@@ -130,7 +130,7 @@ class AppState {
     iview.fill(iview[0], 0, iview.length);
 
     this.mask_canvas = document.createElement("canvas");
-    this.mask_g = this.mask_canvas.getContext("2d");
+    this.mask_g = this.mask_canvas.getContext("2d")!;
     this.mask_canvas.width = this.mask_canvas.height = this.mask_img.width;
 
     this.generator!.set_config(new iface.MaskConfig());
@@ -331,7 +331,7 @@ class AppState {
       }
     }
 
-    function write_curve(label, cv) {
+    function write_curve(label: string, cv: any) {
       s += "%  " + label + " (as polyline):\n";
       s += "%    [";
 
@@ -401,17 +401,17 @@ class AppState {
       //if (th == 0) th = 1;
       //th = 1;
 
-      th = th.toString(8);
+      let ths = th.toString(8);
 
-      while (th.length < 3) {
-        th = "0" + th;
+      while (ths.length < 3) {
+        ths = "0" + ths;
       }
 
-      if (th.length > 3) {
+      if (ths.length > 3) {
         throw new Error("eek!");
       }
 
-      s += "\\" + th;
+      s += "\\" + ths;
     }
 
     s += ") \tdef\n";
@@ -441,8 +441,8 @@ class AppState {
       grid[idx] = gen * 65535;
     }
 
-    let is_pw2 = Math.log(dimen) / Math.log(2);
-    is_pw2 = Math.fract(is_pw2) < 0.00001;
+    const pw2ratio = Math.log(dimen) / Math.log(2);
+    const is_pw2 = Math.fract(pw2ratio) < 0.00001;
 
     let ret = `#define BLUE_MASK_DIMEN ${dimen}\n`;
     ret += `#define BLUE_MASK_BYTES_PER_PIXEL 2\n`;
@@ -560,7 +560,7 @@ static int sample_bluenoise_mask(int x, int y) {
   }
 
   step(custom_steps?: number, noreport?: boolean) {
-    this.generator!.step.apply(this.generator, arguments);
+    this.generator!.step(custom_steps, noreport);
   }
 
   raster() {
@@ -597,7 +597,7 @@ static int sample_bluenoise_mask(int x, int y) {
     return json;
   }
 
-  loadJSON(obj) {
+  loadJSON(obj: any) {
     cconst.load(obj.settings);
   }
 
@@ -626,8 +626,8 @@ static int sample_bluenoise_mask(int x, int y) {
 
     const canvas = this.mask_canvas;
 
-    canvas.style["alpha"] = "0.0";
-    canvas.style["background-color"] = "rgba(0,0,0,0)";
+    (canvas.style as unknown as Record<string, string>)["alpha"] = "0.0";
+    (canvas.style as unknown as Record<string, string>)["background-color"] = "rgba(0,0,0,0)";
 
     const g = this.mask_g;
     g.globalAlpha = 0.0;
@@ -644,9 +644,9 @@ static int sample_bluenoise_mask(int x, int y) {
 
     g.putImageData(this.mask_img, 0, 0);
 
-    const promise = new Promise((accept, reject) => {
+    const promise = new Promise<string>((accept, reject) => {
       this.mask_canvas.toBlob((blob) => {
-        const url = URL.createObjectURL(blob);
+        const url = URL.createObjectURL(blob!);
 
         accept(url);
       });
@@ -690,7 +690,7 @@ static int sample_bluenoise_mask(int x, int y) {
     throw new Error("refactor error!");
   }
 
-  report() {
+  report(..._args: unknown[]) {
     let s = "";
 
     for (let i = 0; i < arguments.length; i++) {
@@ -712,7 +712,7 @@ static int sample_bluenoise_mask(int x, int y) {
   }
 
   redraw_report() {
-    const r = document.getElementById("messages");
+    const r = document.getElementById("messages")!;
     const ls = this.report_lines;
 
     let s = "";
@@ -749,7 +749,7 @@ static int sample_bluenoise_mask(int x, int y) {
       let first = 1;
 
       for (let i = 0; i < steps; i++, t += dt) {
-        let f = this._fft.eval_radial(t);
+        let f = this._fft.eval_radial(t)!;
 
         //if (f < 0) continue; //fft wants us to skip this t value
         f = 1.0 - f;
@@ -771,7 +771,7 @@ static int sample_bluenoise_mask(int x, int y) {
 
     if (DRAW_MASK) {
       const mg = this.mask_g;
-      const gen = this.generator;
+      const gen = this.generator!;
       const curmask = CURRENT_MASK;
 
       if (curmask <= gen.masks.length) {
@@ -791,7 +791,7 @@ static int sample_bluenoise_mask(int x, int y) {
 
       g.globalAlpha = draw_all ? 1.0 / gen.masks.length : 1.0;
 
-      this.mask_canvas.style["alpha"] = 0.0;
+      (this.mask_canvas.style as unknown as Record<string, unknown>)["alpha"] = 0.0;
 
       for (let x = 0; x < tottile; x++) {
         for (let y = 0; y < tottile; y++) {
@@ -1108,8 +1108,8 @@ static int sample_bluenoise_mask(int x, int y) {
         let report = 0;
 
         while (util.time_ms() - start < 700) {
-          this.step(undefined, report++);
-          this.step(undefined, report++);
+          this.step(undefined, report++ > 0);
+          this.step(undefined, report++ > 0);
         }
 
         console.log("\ngoing to next level. . .\n\n");
@@ -1133,7 +1133,7 @@ static int sample_bluenoise_mask(int x, int y) {
 
     for (let i = 0; i < generators.length; i++) {
       if (generators[i].destroy_all_settings !== undefined) {
-        generators[i].destroy_all_settings();
+        generators[i].destroy_all_settings!();
       }
     }
 
@@ -1194,7 +1194,7 @@ static int sample_bluenoise_mask(int x, int y) {
 
   switch_gen_ui(gen: MaskGenerator | undefined) {
     if (this.gui2 !== undefined) {
-      this._gen_ui_cache[this.gui2!._mode] = this.gui2!.saveVisibility(false);
+      this._gen_ui_cache[this.gui2!._mode!] = this.gui2!.saveVisibility(false);
       this.gui2!.destroy();
     }
 
@@ -1221,7 +1221,7 @@ static int sample_bluenoise_mask(int x, int y) {
       return;
     }
 
-    gen.constructor.build_ui(panel);
+    (gen.constructor as typeof MaskGenerator).build_ui(panel);
 
     panel.slider("DRAW_RESTRICT_LEVEL", "Display Level", 1.0, 0, 1, 0.0001, false, true);
     panel.check("DRAW_COLOR", "Show Colors");
@@ -1255,7 +1255,7 @@ static int sample_bluenoise_mask(int x, int y) {
 
     const panel = (this.gui = new ui.UI("bn9_gui1", window));
 
-    panel.button("fft", "FFT", function () {
+    panel.button("fft", "FFT", function (this: AppState) {
       if (window._fft_timer != undefined) {
         this.report("stopping current fft");
         clearInterval(window._fft_timer);
@@ -1266,7 +1266,7 @@ static int sample_bluenoise_mask(int x, int y) {
       _appstate.fft();
     });
 
-    const uinames = {};
+    const uinames: Record<string, number> = {};
     for (const k in MODES) {
       let k2 = k[0] + k.slice(1, k.length).toLowerCase();
       k2 = k2.replace(/[_]+/g, " ");
@@ -1310,7 +1310,7 @@ static int sample_bluenoise_mask(int x, int y) {
     });
 
     panel.button("save_mask", "Save Mask", function () {
-      _appstate.save_mask().then((url) => {
+      _appstate.save_mask().then((url: string) => {
         window.open(url);
       });
     });
@@ -1369,7 +1369,7 @@ util.registerClass(AppState);
 // Browser-only setup below; the headless CLI returns here in the original AMD
 // module (top-level return), so guard the rest with an explicit block.
 if (!window.HEADLESS_APP) {
-  let animreq = undefined;
+  let animreq: number | undefined = undefined;
   window.redraw_all = function () {
     if (animreq == undefined) {
       animreq = requestAnimationFrame(function () {
