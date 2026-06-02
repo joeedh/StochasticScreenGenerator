@@ -49,7 +49,7 @@ class RandomArray<T> extends Array<T> {
 }
 typesystem.registerClass(RandomArray);
 
-var cachering = class cachering<T> extends Array<T> {
+class cachering<T> extends Array<T> {
   cur: number;
 
   constructor(func: () => T, size: number) {
@@ -76,9 +76,9 @@ var cachering = class cachering<T> extends Array<T> {
 
     return ret;
   }
-};
+}
 
-var SetIter = class SetIter {
+class SetIter {
   set: set;
   i: number;
   ret: { done: boolean; value: object | undefined };
@@ -110,11 +110,11 @@ var SetIter = class SetIter {
     ret.value = this.set.items[this.i++];
     return ret;
   }
-};
+}
 
 var EmptySlot = {};
 
-var set = class set {
+class set {
   items: object[];
   keys: Record<string, number>;
   freelist: number[];
@@ -202,11 +202,11 @@ var set = class set {
       thisvar != undefined ? func.call(thisvar, item) : func(item);
     }
   }
-};
+}
 
 var _hash_null = {};
 
-var hashtable = class hashtable {
+class hashtable {
   items: object[];
   _keys: Record<string, number>;
   length: number;
@@ -292,9 +292,9 @@ var hashtable = class hashtable {
       cb.call(thisvar, k, this.items[i]);
     }
   }
-};
+}
 
-var IDGen = class IDGen {
+class IDGen {
   _cur: number;
 
   constructor() {
@@ -320,7 +320,7 @@ var IDGen = class IDGen {
     ret._cur = obj._cur;
     return ret;
   }
-};
+}
 
 function get_callstack(err?: Error): string[] {
   var callstack: string[] = [];
