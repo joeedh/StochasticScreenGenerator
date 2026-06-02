@@ -10,6 +10,18 @@ var Class = util.Class;
 
 type Gui = dat1.GUIInstance;
 type DrawTransform = (g?: CanvasRenderingContext2D) => void;
+// synthetic pointer event the curve widget builds from mouse/touch events
+interface UIPointerEvent {
+  x: number;
+  y: number;
+  button: number;
+  isTouch?: boolean;
+  shiftKey?: boolean;
+  ctrlKey?: boolean;
+  commandKey?: boolean;
+  preventDefault?: () => void;
+  stopPropagation?: () => void;
+}
 
 var Vector2 = vectormath.Vector2;
 
@@ -87,7 +99,7 @@ class CurveTypeData {
     };
   }
 
-  loadJSON(obj) {
+  loadJSON(obj: any) {
     this.type = obj.type;
 
     return this;
@@ -136,7 +148,7 @@ class CurveTypeData {
     draw_transform: DrawTransform
   ) {}
 
-  evaluate(s) {
+  evaluate(s: number): number {
     throw new Error("implement me!");
   }
 
@@ -261,7 +273,7 @@ class CurvePoint extends Vector2 {
     };
   }
 
-  static fromJSON(obj) {
+  static fromJSON(obj: any) {
     var ret = new CurvePoint(obj);
 
     ret.eid = obj.eid;
@@ -327,10 +339,10 @@ class BSplineCurve extends CurveTypeData {
   deg: number;
   recalc: number;
   basis_tables: number[][];
-  eidgen: util.IDGen;
+  eidgen: InstanceType<typeof util.IDGen>;
   mpos: number[];
   button?: HTMLElement;
-  uidata?: Record<string, unknown>;
+  uidata?: Record<string, any>;
   hightlight?: CurvePoint;
 
   constructor() {
@@ -362,14 +374,14 @@ class BSplineCurve extends CurveTypeData {
     this.on_touchcancel = this.on_touchcancel.bind(this);
   }
 
-  remove(p) {
+  remove(p: CurvePoint) {
     let ret = this.points.remove(p);
     this.length = this.points.length;
 
     return ret;
   }
 
-  add(x, y) {
+  add(x: number, y: number) {
     var p = new CurvePoint();
     this.recalc = 1;
 
@@ -467,7 +479,7 @@ class BSplineCurve extends CurveTypeData {
     return ret;
   }
 
-  loadJSON(obj) {
+  loadJSON(obj: any) {
     super.loadJSON(obj);
 
     this.length = 0;
@@ -489,7 +501,7 @@ class BSplineCurve extends CurveTypeData {
     return this;
   }
 
-  basis(t, i) {
+  basis(t: number, i: number) {
     if (this.recalc) {
       this.regen_basis();
     }
@@ -524,7 +536,7 @@ class BSplineCurve extends CurveTypeData {
     return this;
   }
 
-  regen_hermite(steps) {
+  regen_hermite(steps?: number) {
     console.log("building spline approx");
 
     steps = steps == undefined ? 240 : steps;
@@ -604,15 +616,15 @@ class BSplineCurve extends CurveTypeData {
     this.regen_hermite();
   }
 
-  _basis(t, i) {
+  _basis(t: number, i: number) {
     var len = this._ps.length;
     var ps = this._ps;
 
-    function safe_inv(n) {
+    function safe_inv(n: number) {
       return n == 0 ? 0 : 1.0 / n;
     }
 
-    function bas(s, i, n) {
+    function bas(s: number, i: number, n: number): number {
       var kp = Math.min(Math.max(i - 1, 0), len - 1);
       var kn = Math.min(Math.max(i + 1, 0), len - 1);
       var knn = Math.min(Math.max(i + n, 0), len - 1);
@@ -651,7 +663,7 @@ class BSplineCurve extends CurveTypeData {
     return b;
   }
 
-  evaluate(t) {
+  evaluate(t: number): number {
     var a = this.points[0].rco,
       b = this.points[this.points.length - 1].rco;
 
@@ -680,7 +692,7 @@ class BSplineCurve extends CurveTypeData {
     return table[i] + (table[i + 3] - table[i]) * s;
   }
 
-  _evaluate(t) {
+  _evaluate(t: number) {
     var start_t = t;
 
     if (this.points.length > 1) {
@@ -721,7 +733,7 @@ class BSplineCurve extends CurveTypeData {
     return this._evaluate2(t)[1];
   }
 
-  _evaluate2(t) {
+  _evaluate2(t: number) {
     var ret = eval2_rets.next();
 
     t *= 0.9999999;
@@ -755,7 +767,7 @@ class BSplineCurve extends CurveTypeData {
     return this.uidata !== undefined;
   }
 
-  on_touchstart(e) {
+  on_touchstart(e: TouchEvent) {
     this.mpos[0] = e.touches[0].pageX;
     this.mpos[1] = e.touches[0].pageY;
 
@@ -771,7 +783,7 @@ class BSplineCurve extends CurveTypeData {
     });
   }
 
-  on_touchmove(e) {
+  on_touchmove(e: TouchEvent) {
     this.mpos[0] = e.touches[0].pageX;
     this.mpos[1] = e.touches[0].pageY;
 
@@ -789,7 +801,7 @@ class BSplineCurve extends CurveTypeData {
     });
   }
 
-  on_touchend(e) {
+  on_touchend(e: TouchEvent) {
     this.on_mouseup({
       x: this.mpos[0],
       y: this.mpos[1],
@@ -802,7 +814,7 @@ class BSplineCurve extends CurveTypeData {
     });
   }
 
-  on_touchcancel(e) {
+  on_touchcancel(e: TouchEvent) {
     this.on_touchend(e);
   }
 
@@ -904,7 +916,7 @@ class BSplineCurve extends CurveTypeData {
     }
   }
 
-  on_mousedown(e) {
+  on_mousedown(e: UIPointerEvent) {
     console.log("bspline mdown");
 
     this.uidata.start_mpos.load(this.transform_mpos(e.x, e.y));
@@ -947,7 +959,7 @@ class BSplineCurve extends CurveTypeData {
     }
   }
 
-  do_highlight(x, y) {
+  do_highlight(x: number, y: number) {
     var trans = this.uidata.draw_trans;
     var mindis = 1e17,
       minp = undefined;
@@ -973,7 +985,7 @@ class BSplineCurve extends CurveTypeData {
     //console.log(x, y, minp);
   }
 
-  do_transform(x, y) {
+  do_transform(x: number, y: number) {
     var off = new Vector2([x, y]).sub(this.uidata.start_mpos);
     this.points.recalc = 1;
 
@@ -989,7 +1001,7 @@ class BSplineCurve extends CurveTypeData {
     this.redraw();
   }
 
-  transform_mpos(x, y) {
+  transform_mpos(x: number, y: number) {
     var r = this.uidata.canvas.getClientRects()[0];
 
     x -= parseInt(r.left);
@@ -1003,7 +1015,7 @@ class BSplineCurve extends CurveTypeData {
     return [x, y];
   }
 
-  on_mousemove(e) {
+  on_mousemove(e: UIPointerEvent) {
     //console.log("bspline mmove");
 
     if (e.isTouch && this.uidata.transforming) {
@@ -1022,7 +1034,7 @@ class BSplineCurve extends CurveTypeData {
     }
   }
 
-  on_mouseup(e) {
+  on_mouseup(e: UIPointerEvent) {
     console.log("bspline mup");
 
     this.uidata.transforming = false;
@@ -1032,7 +1044,7 @@ class BSplineCurve extends CurveTypeData {
     window.redraw_all();
   }
 
-  on_keydown(e) {
+  on_keydown(e: KeyboardEvent) {
     console.log(e.keyCode);
 
     switch (e.keyCode) {
@@ -1056,7 +1068,7 @@ class BSplineCurve extends CurveTypeData {
     }
   }
 
-  draw(canvas, g, draw_trans) {
+  draw(canvas: HTMLCanvasElement, g: CanvasRenderingContext2D, draw_trans: DrawTransform) {
     g.save();
 
     this.uidata.canvas = canvas;
@@ -1127,7 +1139,7 @@ class BSplineCurve extends CurveTypeData {
 class CustomCurve extends CurveTypeData {
   equation: string;
   _haserror?: boolean;
-  uidata?: Record<string, unknown>;
+  uidata?: Record<string, any>;
 
   constructor(type?: number) {
     super(CurveTypes.CUSTOM);
@@ -1143,7 +1155,7 @@ class CustomCurve extends CurveTypeData {
     });
   }
 
-  loadJSON(obj) {
+  loadJSON(obj: any) {
     super.loadJSON(obj);
 
     if (obj.equation !== undefined) {
@@ -1202,7 +1214,7 @@ class CustomCurve extends CurveTypeData {
     this.uidata = undefined;
   }
 
-  evaluate(s) {
+  evaluate(s: number): number {
     let sin = Math.sin,
       cos = Math.cos,
       pi = Math.PI,
@@ -1339,7 +1351,7 @@ class GuassianCurve extends CurveTypeData {
   height: number;
   offset: number;
   deviation: number;
-  uidata?: Record<string, unknown>;
+  uidata?: Record<string, any>;
 
   constructor(type?: number) {
     super(CurveTypes.GUASSIAN);
@@ -1359,7 +1371,7 @@ class GuassianCurve extends CurveTypeData {
     });
   }
 
-  loadJSON(obj) {
+  loadJSON(obj: any) {
     super.loadJSON(obj);
 
     this.height = obj.height !== undefined ? obj.height : 1.0;
@@ -1445,7 +1457,7 @@ class GuassianCurve extends CurveTypeData {
     this.uidata = undefined;
   }
 
-  evaluate(s) {
+  evaluate(s: number): number {
     let r =
       this.height *
       Math.exp(-((s - this.offset) * (s - this.offset)) / (2 * this.deviation * this.deviation));
@@ -1531,7 +1543,7 @@ var CurveConstructors = {
 class Curve {
   generators: CurveTypeData[] & { active?: CurveTypeData };
   setting_id: string;
-  uidata?: Record<string, unknown>;
+  uidata?: Record<string, any>;
   _fastmode: boolean;
   overlay_curvefunc?: (s: number) => number;
 
@@ -1619,7 +1631,7 @@ class Curve {
     return ret;
   }
 
-  getGenerator(type) {
+  getGenerator(type: number) {
     for (let gen of this.generators) {
       if (gen.type === type) {
         return gen;
@@ -1629,7 +1641,7 @@ class Curve {
     throw new Error("Unknown generator " + type + ".");
   }
 
-  switchGenerator(type) {
+  switchGenerator(type: number) {
     let gen = this.getGenerator(type);
 
     if (gen !== this.generators.active) {
@@ -1668,7 +1680,7 @@ class Curve {
     return this;
   }
 
-  static isJSONCurve(obj) {
+  static isJSONCurve(obj: any) {
     if (obj == null || obj === undefined || typeof obj != "object") return false;
 
     let ret = "points" in obj && "eidgen" in obj;
@@ -1677,7 +1689,7 @@ class Curve {
     return ret;
   }
 
-  loadJSON(obj) {
+  loadJSON(obj: any) {
     if (obj.is_new_curve === undefined) {
       let hasGUI = this.uidata !== undefined;
       let olduidata = this.uidata;
@@ -1745,7 +1757,7 @@ class Curve {
     return this;
   }
 
-  evaluate(s) {
+  evaluate(s: number): number {
     return this.generators.active.evaluate(s);
   }
 
@@ -1757,7 +1769,7 @@ class Curve {
     return this.generators.active.derivative2(s);
   }
 
-  inverse(s) {
+  inverse(s: number): number {
     return this.generators.active.inverse(s);
   }
 
@@ -1925,7 +1937,7 @@ class CurveWidget {
   canvas?: HTMLCanvasElement;
   g?: CanvasRenderingContext2D;
   gui?: Gui;
-  uidata?: Record<string, unknown>;
+  uidata?: Record<string, any>;
   overlay_curvefunc?: (s: number) => number;
 
   constructor(setting_id: string) {
@@ -1956,7 +1968,7 @@ class CurveWidget {
   }
 
   //default_preset is optional, undefined
-  load(default_preset) {
+  load(default_preset?: any) {
     if (this.setting_id in localStorage) {
       this.curve.loadJSON(JSON.parse(localStorage[this.setting_id]));
     } else if (default_preset !== undefined) {
@@ -1967,7 +1979,7 @@ class CurveWidget {
     this.draw();
   }
 
-  bind(dom, gui) {
+  bind(dom: HTMLElement, gui?: Gui) {
     this.canvas = document.createElement("canvas");
     this.canvas.width = 200;
     this.canvas.height = 200;
@@ -1984,7 +1996,7 @@ class CurveWidget {
     this.curve.makeGUI(dom, gui, this.canvas, this.g, this.draw_transform());
   }
 
-  draw_transform(g) {
+  draw_transform(g?: CanvasRenderingContext2D) {
     var sz = Math.min(this.canvas.width, this.canvas.height);
     sz *= 0.8;
 
@@ -2049,7 +2061,7 @@ class CurveWidget {
   }
 }
 
-var save_setting = function save_setting(key, val) {
+var save_setting = function save_setting(key: string, val: any) {
   var settings = localStorage.startup_file_bn6;
 
   if (settings == undefined) {
@@ -2067,7 +2079,7 @@ var save_setting = function save_setting(key, val) {
   localStorage.startup_file_bn6 = JSON.stringify(settings);
 };
 
-var load_setting = function load_setting(key) {
+var load_setting = function load_setting(key: string) {
   var settings = localStorage.startup_file_bn6;
 
   if (settings == undefined) {
@@ -2085,7 +2097,7 @@ var load_setting = function load_setting(key) {
 };
 
 class ObjectPath extends Array {
-  constructor(path) {
+  constructor(path: string) {
     super();
     console.log(path);
     path = path.split(".");
@@ -2097,7 +2109,7 @@ class ObjectPath extends Array {
 }
 
 class UI {
-  state?: Record<string, unknown>;
+  state?: Record<string, any>;
   parent?: UI;
   name: string;
   storagePrefix: string;
@@ -2106,7 +2118,7 @@ class UI {
   curve_widgets: CurveWidget[];
   panelmap: Record<string, UI>;
   _last_closed: boolean;
-  uidata?: Record<string, unknown>;
+  uidata?: Record<string, any>;
 
   constructor(
     storagePrefix: string,
@@ -2171,7 +2183,7 @@ class UI {
     }
   }
 
-  loadVisibility(buf) {
+  loadVisibility(buf: any) {
     let ok = true;
 
     if (buf === undefined) {
@@ -2213,7 +2225,7 @@ class UI {
     return ret;
   }
 
-  loadJSON(obj) {
+  loadJSON(obj: any) {
     console.log(obj);
 
     if (obj.opened) this.open();
@@ -2261,7 +2273,7 @@ class UI {
     this.dat.destroy();
   }
 
-  panel(name) {
+  panel(name: string) {
     var f = this.dat.addFolder(name);
     f.open();
 
@@ -2281,7 +2293,7 @@ class UI {
     this.dat.open();
   }
 
-  button(id, label, cb, thisvar) {
+  button(id: string, label: string, cb: () => void, thisvar?: object) {
     let b = this.dat
       .add(
         {
@@ -2298,7 +2310,7 @@ class UI {
     return b;
   }
 
-  _path_get(path) {
+  _path_get(path: string | ObjectPath) {
     if (typeof path == "string" || path instanceof String) {
       path = new ObjectPath(path);
     }
@@ -2315,7 +2327,7 @@ class UI {
     return [obj, parentobj];
   }
 
-  _path_set(path, val) {
+  _path_set(path: ObjectPath, val: any) {
     var obj = this.state;
 
     for (var i = 0; i < path.length - 1; i++) {
@@ -2327,7 +2339,7 @@ class UI {
     _appstate.save();
   }
 
-  check(path, name) {
+  check(path: string | ObjectPath, name: string) {
     path = new ObjectPath(path);
     var id = name.replace(/ /g, "_");
 
@@ -2365,7 +2377,13 @@ class UI {
 
       defaultval cannot be undefined
     */
-  listenum(path, name, enummap, defaultval, callback) {
+  listenum(
+    path: string | ObjectPath,
+    name: string,
+    enummap: Record<string, number>,
+    defaultval?: number | string,
+    callback?: (val: any) => void
+  ) {
     path = path !== undefined ? new ObjectPath(path) : undefined;
 
     var id = name.replace(/ /g, "_");
@@ -2461,7 +2479,7 @@ class UI {
     }
   }
 
-  curve(id, name, default_preset) {
+  curve(id: string, name: string, default_preset?: any) {
     var cw = new CurveWidget(this.storagePrefix + id);
 
     if (default_preset !== undefined) cw.load(default_preset);
@@ -2482,7 +2500,17 @@ class UI {
     return cw;
   }
 
-  slider(path, name, defaultval, min, max, step, is_int, do_redraw, callback) {
+  slider(
+    path: string | ObjectPath,
+    name: string,
+    defaultval: number,
+    min: number,
+    max: number,
+    step: number,
+    is_int?: boolean,
+    do_redraw?: boolean,
+    callback?: (val: number) => void
+  ) {
     path = path !== undefined ? new ObjectPath(path) : undefined;
     var id = name.replace(/ /g, "_");
 
@@ -2525,7 +2553,7 @@ class UI {
     return this._add_control(ret);
   }
 
-  _add_control(control) {
+  _add_control(control: any) {
     let remove = control.remove;
     let this2 = this;
 
