@@ -23,7 +23,7 @@ const Darts2Generator = class Darts2Generator extends MaskGenerator {
   levels: number[];
   sumlevels: number[];
 
-  constructor(appstate, dilute_small_mask?: boolean) {
+  constructor(appstate?: AppState, dilute_small_mask?: boolean) {
     super(appstate, dilute_small_mask);
 
     this.level_r_decay = 1;
@@ -31,7 +31,7 @@ const Darts2Generator = class Darts2Generator extends MaskGenerator {
     this.level = 0;
   }
 
-  static build_ui(gui): void {
+  static build_ui(gui: UI): void {
     const panel = gui.panel("Dart2");
 
     panel.slider("TOTMASK", "Mask Count", 1, 1, 6, 1, true, true);
@@ -174,19 +174,19 @@ const Darts2Generator = class Darts2Generator extends MaskGenerator {
 
     const cw = this.mask_img.width;
     const ch = this.mask_img.height;
-    let x1;
-    let y1;
-    let mi;
-    let mask;
-    let pi;
-    let found;
-    let mindis;
-    let off;
-    let searchr;
-    let stage2;
-    let searchr2;
+    let x1: number;
+    let y1: number;
+    let mi: number;
+    let mask: sinterface.Mask;
+    let pi: number;
+    let found: boolean;
+    let mindis: number;
+    let off: number[];
+    let searchr: number;
+    let stage2: number;
+    let searchr2: number;
 
-    const callback = (pi2) => {
+    const callback = (pi2: number) => {
       const x2 = ps[pi2];
       const y2 = ps[pi2 + 1];
       const r2 = ps[pi2 + 2];
@@ -237,7 +237,7 @@ const Darts2Generator = class Darts2Generator extends MaskGenerator {
         stage2 = 0;
         searchr = levelr;
         searchr2 = r1;
-        mask.kdtree.forEachPoint(x1 + off[0], y1 + off[1], searchr * 1.25, callback);
+        mask.kdtree!.forEachPoint(x1 + off[0], y1 + off[1], searchr * 1.25, callback);
 
         if (found) break;
 
@@ -287,7 +287,7 @@ const Darts2Generator = class Darts2Generator extends MaskGenerator {
       //ps[pi+PIY] = ~~(y1*ch*0.99999);
 
       this.kdtree.insert(ps[pi], ps[pi + 1], pi);
-      mask.kdtree.insert(ps[pi], ps[pi + 1], pi);
+      mask.kdtree!.insert(ps[pi], ps[pi + 1], pi);
 
       this.find_mask_pixel(0, pi);
     }

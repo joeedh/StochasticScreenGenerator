@@ -79,6 +79,9 @@ const Modes = {
   SHUFFLE: 0,
   CONVERGE: 1,
 };
+// Grid arrays are Float64Arrays that build_cells() stamps with a `cells` index
+// list and an `i` ordinal.
+type VCGrid = Float64Array & { cells: number[]; i: number };
 const GIDX = 0;
 const GW = 1;
 const GSUM = 2;
@@ -119,7 +122,8 @@ const VoidClusterGenerator = class VoidClusterGenerator extends MaskGenerator {
   maxgen: number;
   totfilled: number;
   totpoints: number;
-  grids: Float64Array[];
+  grids: VCGrid[];
+  grid: VCGrid; // legacy singular alias; never assigned (matches original)
   gridsize: number;
   _color: number[];
   midsize: number;
@@ -132,7 +136,7 @@ const VoidClusterGenerator = class VoidClusterGenerator extends MaskGenerator {
   xy2grid: (x: number, y: number, size: number) => number[];
   grid2xy: (ix: number, iy: number, size: number) => number[];
 
-  constructor(appstate, dilute_small_mask: boolean) {
+  constructor(appstate?: AppState, dilute_small_mask?: boolean) {
     super(appstate, dilute_small_mask);
 
     this.ignore_initial_points = false;
@@ -143,11 +147,12 @@ const VoidClusterGenerator = class VoidClusterGenerator extends MaskGenerator {
     this.hlvl = 0;
     this.gen = 0;
 
-    this.grids = undefined;
-    this.gridsize = undefined;
+    // Set to real values in reset(); kept as undefined here to match legacy init.
+    this.grids = undefined as unknown as VCGrid[];
+    this.gridsize = undefined as unknown as number;
 
-    this._color = undefined;
-    this.points = undefined;
+    this._color = undefined as unknown as number[];
+    this.points = undefined as unknown as number[];
   }
 
   static build_ui(gui: any) {
@@ -220,7 +225,7 @@ const VoidClusterGenerator = class VoidClusterGenerator extends MaskGenerator {
     redraw_all();
   }
 
-  gen_initial_blue(cf: MaskConfig, _dimen: number, appstate, mask_image: ImageData) {
+  gen_initial_blue(cf: MaskConfig, _dimen: number, appstate?: AppState, mask_image?: ImageData) {
     const midsize = this.midsize;
     const dimen = this.dimen;
     const midr = this.start_r;
@@ -282,7 +287,7 @@ const VoidClusterGenerator = class VoidClusterGenerator extends MaskGenerator {
       //*/
   }
 
-  gen_initial_structured(dimen: number, appstate, mask_image: ImageData) {
+  gen_initial_structured(dimen: number, appstate?: AppState, mask_image?: ImageData) {
     const ps = this.points;
     const repeat = ~~(dimen / 8);
 
@@ -369,7 +374,7 @@ const VoidClusterGenerator = class VoidClusterGenerator extends MaskGenerator {
     this.grids = [];
 
     for (let i = 0; i < cf.TOTMASK; i++) {
-      const grid = new Float64Array(this.gridsize * this.gridsize * GTOT);
+      const grid = new Float64Array(this.gridsize * this.gridsize * GTOT) as unknown as VCGrid;
       grid.fill(-1, 0, grid.length);
       this.grids.push(grid);
 
@@ -446,7 +451,8 @@ const VoidClusterGenerator = class VoidClusterGenerator extends MaskGenerator {
 
     let gridi = 0;
     for (const grid of this.grids) {
-      const cells = (grid.cells = []);
+      const cells: number[] = [];
+      grid.cells = cells;
       grid.i = gridi++;
 
       for (let i = 0; i < size * size; i++) {
@@ -568,7 +574,7 @@ const VoidClusterGenerator = class VoidClusterGenerator extends MaskGenerator {
 
     r = Math.min(r, 0.5);
 
-    const xy = this.grid2xy(x, y, size);
+    const xy = this.grid2xy(ix, iy, size);
     const x = xy[0];
     const y = xy[1];
     const idx = (iy * size + ix) * GTOT;
@@ -608,8 +614,8 @@ const VoidClusterGenerator = class VoidClusterGenerator extends MaskGenerator {
 
     let sumw = 0;
     let sumtot = 0;
-    let x1;
-    let y1;
+    let x1: number;
+    let y1: number;
 
     for (let j = 0; j < _poffs.length; j++) {
       x1 = x + _poffs[j][0];
@@ -687,8 +693,8 @@ const VoidClusterGenerator = class VoidClusterGenerator extends MaskGenerator {
 
     let sumw = 0;
     let sumtot = 0;
-    let x1;
-    let y1;
+    let x1: number;
+    let y1: number;
 
     for (let j = 0; j < _poffs.length; j++) {
       x1 = x + _poffs[j][0];
@@ -982,12 +988,12 @@ const VoidClusterGenerator = class VoidClusterGenerator extends MaskGenerator {
 
     const idxs3 = [];
     const cs2 = [];
-    let minidx = undefined;
-    let minval = undefined;
+    let minidx: number | undefined = undefined;
+    let minval: number | undefined = undefined;
 
     for (let i = 0; i < idxs.length; i++) {
       if (cs[i] != empty) {
-        if (minval === undefined || cs[i] < minval) {
+        if (minval === undefined || cs[i]! < minval) {
           minidx = i;
           minval = cs[i];
         }
@@ -1010,7 +1016,7 @@ const VoidClusterGenerator = class VoidClusterGenerator extends MaskGenerator {
 
     mini2 = 0;
 
-    minri = minidx;
+    minri = minidx!;
     mini = cells[minri];
 
     if (mini < 0) return;
@@ -1099,11 +1105,11 @@ const VoidClusterGenerator = class VoidClusterGenerator extends MaskGenerator {
       iy = xy[1] * size;
 
       const df = 0.025;
-      let f1 = this.filter(ix, iy, true);
-      const f2 = this.filter(ix - df, iy, true);
-      const f3 = this.filter(ix, iy - df, true);
-      const f4 = this.filter(ix + df, iy, true);
-      const f5 = this.filter(ix, iy + df, true);
+      let f1 = this.filter(0, ix, iy, true);
+      const f2 = this.filter(0, ix - df, iy, true);
+      const f3 = this.filter(0, ix, iy - df, true);
+      const f4 = this.filter(0, ix + df, iy, true);
+      const f5 = this.filter(0, ix, iy + df, true);
       const dx = f1 - f2;
       const dy = f1 - f3;
       let dx2 = (f4 - f1 - dx) * 0.5;

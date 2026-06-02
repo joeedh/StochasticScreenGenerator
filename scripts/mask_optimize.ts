@@ -44,7 +44,7 @@ const MaskOptGenerator = class MaskOptGenerator extends MaskGenerator {
   maxgen: number;
   final_r: number;
 
-  constructor(appstate, dilute_small_mask: boolean) {
+  constructor(appstate?: AppState, dilute_small_mask?: boolean) {
     super(appstate, dilute_small_mask);
 
     this.encode_new_offsets = true;
@@ -53,7 +53,7 @@ const MaskOptGenerator = class MaskOptGenerator extends MaskGenerator {
     this.level = 0;
   }
 
-  static build_ui(gui): void {
+  static build_ui(gui: UI): void {
     const panel2 = gui.panel("Mask Optimize");
 
     panel2.slider("MASKOPT_TOTPOINT_MUL", "PointsMul", 0.8, 0.001, 1.0, 0.001, false, false);
@@ -173,7 +173,7 @@ const MaskOptGenerator = class MaskOptGenerator extends MaskGenerator {
   }
 
   reset(size: number, appstate: AppState, mask_image: ImageData): void {
-    MaskGenerator.prototype.reset.apply(this, arguments);
+    MaskGenerator.prototype.reset.call(this, size, appstate, mask_image);
 
     this.mask_image = mask_image;
     util.seed(_seed++);
@@ -411,10 +411,10 @@ const MaskOptGenerator = class MaskOptGenerator extends MaskGenerator {
     //console.log("warning, default implementation");
 
     const cf = this.config;
-    let sumtot;
-    let sumdx;
-    let sumdy;
-    let searchrad;
+    let sumtot: number;
+    let sumdx: number;
+    let sumdy: number;
+    let searchrad: number;
     const plen = this.points.length;
     const ps = this.points;
     const searchfac = MASKOPT_FILTERWID;
