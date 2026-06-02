@@ -2157,7 +2157,7 @@ class UI {
     this.name = _name !== undefined ? _name : "undefined";
     this.storagePrefix = storagePrefix;
 
-    this.dat = _datobj ? _datobj : new dat.GUI();
+    this.dat = _datobj ? _datobj : new dat1.GUI();
     this.controls = [];
     this.curve_widgets = [];
 
