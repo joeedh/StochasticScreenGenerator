@@ -8,29 +8,10 @@ import type * as uiModule from "../ui.js";
 
 type ConfigBag = Record<string, any>;
 
-// Point-record strides for THIS slice. The original wrote these onto window, but
-// that collides with the main const.ts PointRecord (PTOT=20). To keep sph5 fully
-// self-contained, they are module-local constants here; sph.ts imports them and
-// uses them in place of the bare globals it used to read.
-export const PX = 0;
-export const PY = 1;
-export const POLDX = 2;
-export const POLDY = 3;
-export const PDX = 4;
-export const PDY = 5;
-export const PR = 6;
-export const PR2 = 7;
-export const PGEN = 8;
-export const PSDX = 9;
-export const PSDY = 10;
-export const PSW = 11;
-export const PSNUM = 12;
-export const PVAL = 13;
-export const POGEN = 14;
-export const PSTARTX = 15;
-export const PSTARTY = 16;
-export const PCLR = 17;
-export const PTOT = 18;
+// NOTE: the original module wrote a distinct point-record layout (PTOT=18) onto
+// window, but at runtime the main const.ts PointRecord (PTOT=20) always won the
+// globals, so the SPH solver actually operated on the main layout. sph.ts reads
+// the main P* globals directly; no strides are defined here.
 
 const config: ConfigBag = {
   gridoffs: [

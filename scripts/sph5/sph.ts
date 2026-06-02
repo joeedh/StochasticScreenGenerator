@@ -3,21 +3,17 @@
 // ./const.js) rather than the global window.P* the original read.
 import * as util from "../util.js";
 import * as kdtree from "../kdtree.js";
-import cconst, {
-  PTOT,
-  PGEN,
-  PR,
-  POGEN,
-  POLDX,
-  POLDY,
-  PSTARTX,
-  PSTARTY,
-  PDX,
-  PDY,
-  PCLR,
-} from "./const.js";
+import cconst from "./const.js";
 
 type ConfigBag = Record<string, any>;
+
+// PTOT/PGEN/PR/PCLR/POLDX/POLDY/PDX/PDY/POGEN are read as the MAIN PointRecord
+// globals (window.P*, set by the main const.ts) — that is the layout smoothedmask
+// feeds in. Only PSTARTX/PSTARTY are sph5-specific; the original left them
+// undefined when main loaded first (harmless no-op writes). smoothedmask sets
+// window.PSTARTX=POX(16), PSTARTY=POY(17), so match those scratch offsets.
+const PSTARTX = 16;
+const PSTARTY = 17;
 
 const gridoffs = cconst.gridoffs as number[][];
 
@@ -297,9 +293,7 @@ function* calcError(
 
     sph.points = startps.slice(0, startps.length);
 
-    report(
-      "Speed: " + speed.toFixed(5) + " Divergence: " + sum.toFixed(5) + " r: " + r.toFixed(5)
-    );
+    report("Speed: " + speed.toFixed(5) + " Divergence: " + sum.toFixed(5) + " r: " + r.toFixed(5));
 
     window.shufflespeed = speed;
 
@@ -439,7 +433,7 @@ class SPH {
     let totpoint = 0;
 
     while (totpoint < ps.length / PTOT) {
-      let pi = ~~(((util.random() * 0.999999) * ps.length) / PTOT);
+      let pi = ~~((util.random() * 0.999999 * ps.length) / PTOT);
       if (pi in visit) {
         continue;
       }

@@ -37,6 +37,11 @@ declare global {
   var POGEN: number;
   var PMASK: number;
   var PTOT: number;
+  // installed by smoothedmask.ts for sph5 compatibility (= POX / POY)
+  var PSTARTX: number;
+  var PSTARTY: number;
+  // config global read bare by smoothedmask
+  var RANGE: number;
 
   // ---- core config (const.ts) ----
   var DIMEN: number;
