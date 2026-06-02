@@ -1,6 +1,6 @@
 # Stochastic Screen Generator (for printing, stippling, etc)
 
-[Click here to try it out](http://joeedh.github.io/StochasticScreenGenerator/index.html)
+[Click here to try it out](http://joeedh.github.io/StochasticScreenGenerator)
 
 This little web app generates stochastic (blue noise) screens
 for digital halftoning/stippling. It has four methods:
