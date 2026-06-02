@@ -83,8 +83,8 @@ class AppState {
   _lastsize: number[];
   g: CanvasRenderingContext2D;
   canvas: HTMLCanvasElement;
-  gui;
-  gui2;
+  gui: ui.UI | undefined;
+  gui2: ui.UI | undefined;
   _last_mode: number;
   dimen: number;
   mask_img: ImageData;
@@ -106,7 +106,7 @@ class AppState {
     this.report_lines = [];
     this._lastsize = [0, 0];
 
-    this.g = this.canvas = undefined;
+    // g, canvas are assigned during browser init (headless CLI leaves them unset)
     this.gui;
     this._last_mode = -1;
   }
@@ -133,21 +133,21 @@ class AppState {
     this.mask_g = this.mask_canvas.getContext("2d");
     this.mask_canvas.width = this.mask_canvas.height = this.mask_img.width;
 
-    this.generator.set_config(new iface.MaskConfig());
-    this.generator.reset(size, this, this.mask_img, generators);
-    this.generator.toggle_timer_loop(this, false);
+    this.generator!.set_config(new iface.MaskConfig());
+    this.generator!.reset(size, this, this.mask_img, generators);
+    this.generator!.toggle_timer_loop(this, false);
     window.redraw_all();
   }
 
   fft() {
-    let restrict = ~~(DRAW_RESTRICT_LEVEL * this.generator.max_level());
-    let ps = this.generator.points;
+    let restrict = ~~(DRAW_RESTRICT_LEVEL * this.generator!.max_level());
+    let ps = this.generator!.points;
     let plen = 0;
 
-    let maxlvl = this.generator.max_level();
+    let maxlvl = this.generator!.max_level();
     restrict /= maxlvl;
 
-    let ps2 = this.generator.points; //get_visible_points(restrict, true);
+    let ps2 = this.generator!.points; //get_visible_points(restrict, true);
     plen = ps2.length / PTOT;
 
     let gen = this.generator;
@@ -254,7 +254,7 @@ class AppState {
       end*/
 
     let mask = this.mask;
-    let plen = this.generator.points.length / PTOT;
+    let plen = this.generator!.points.length / PTOT;
 
     let size = this.dimen;
     let msize = this.mask_img.width;
@@ -268,13 +268,13 @@ class AppState {
     let tots = new Int32Array(size * size);
     let lvls = new Int32Array(size * size);
 
-    let hsteps = this.generator.max_level();
+    let hsteps = this.generator!.max_level();
 
     tots.fill(0, 0, tots.length);
     grid.fill(-1, 0, grid.length);
     lvls.fill(hsteps, 0, lvls.length);
 
-    let ps = this.generator.points;
+    let ps = this.generator!.points;
 
     for (let i = 0; i < ps.length; i += PTOT) {
       let x = ps[i],
@@ -427,11 +427,11 @@ class AppState {
   gen_cmatrix(): string {
     let config = _appstate.generator.config;
     let sz = config.XLARGE_MASK ? 8 : !config.SMALL_MASK ? 4 : 1;
-    let ps = this.generator.points;
-    let dimen = this.generator.dimen * sz;
+    let ps = this.generator!.points;
+    let dimen = this.generator!.dimen * sz;
 
     let grid = new Uint16Array(dimen * dimen);
-    let max_level = this.generator.max_level();
+    let max_level = this.generator!.max_level();
 
     for (let pi = 0; pi < ps.length; pi += PTOT) {
       let x = ps[pi],
@@ -499,15 +499,15 @@ static int sample_bluenoise_mask(int x, int y) {
   gen_js_matrix(): string {
     let config = _appstate.generator.config;
     let sz = config.XLARGE_MASK ? 8 : !config.SMALL_MASK ? 4 : 1;
-    let ps = this.generator.points;
-    let dimen = this.generator.dimen * sz;
+    let ps = this.generator!.points;
+    let dimen = this.generator!.dimen * sz;
 
     let GVAL = 0,
       GCLR = 1,
       GTOT = 2;
 
     let grid = new Uint16Array(dimen * dimen * GTOT);
-    let max_level = this.generator.max_level();
+    let max_level = this.generator!.max_level();
 
     let bpp = config.GEN_CMYK_MASK ? 4 : 1;
 
@@ -518,7 +518,7 @@ static int sample_bluenoise_mask(int x, int y) {
   components : ${config.GEN_CMYK_MASK ? 4 : 1},
   mask : new Uint16Array([\n`;
 
-    let mask = this.generator.mask;
+    let mask = this.generator!.mask;
     let line = "";
     for (let i = 0; i < mask.length; i += 4) {
       let chunk = "";
@@ -572,11 +572,11 @@ static int sample_bluenoise_mask(int x, int y) {
   }
 
   step(custom_steps?: number, noreport?: number) {
-    this.generator.step.apply(this.generator, arguments);
+    this.generator!.step.apply(this.generator, arguments);
   }
 
   raster() {
-    this.generator.raster();
+    this.generator!.raster();
   }
 
   save_dataurl(): string {
@@ -671,7 +671,7 @@ static int sample_bluenoise_mask(int x, int y) {
     steps = steps == undefined ? 1 : steps;
 
     for (let i = 0; i < steps; i++) {
-      this.generator.next_level();
+      this.generator!.next_level();
     }
   }
 
@@ -884,17 +884,17 @@ static int sample_bluenoise_mask(int x, int y) {
     }
 
     if (DRAW_KDTREE) {
-      this.generator.kdtree.draw(g);
+      this.generator!.kdtree.draw(g);
     }
     g.beginPath();
 
     let restrict = DRAW_RESTRICT_LEVEL;
 
-    let ps = this.generator.points;
-    let ps2 = this.generator.get_visible_points(restrict);
+    let ps = this.generator!.points;
+    let ps2 = this.generator!.get_visible_points(restrict);
 
-    let colors = this.generator.colors;
-    let drmul = DRAW_RMUL * this.generator.draw_rmul;
+    let colors = this.generator!.colors;
+    let drmul = DRAW_RMUL * this.generator!.draw_rmul;
 
     let maskcolors = ["red", "green", "orange", "blue", "teal", "yellow", "brown"];
 
@@ -907,7 +907,7 @@ static int sample_bluenoise_mask(int x, int y) {
       [0.5, 0.5, 0.35],
     ];
 
-    for (let _j = 0; !this.generator.skip_point_draw && _j < colors.length; _j++) {
+    for (let _j = 0; !this.generator!.skip_point_draw && _j < colors.length; _j++) {
       let j = _j % colors.length;
 
       if (DRAW_COLOR) {
@@ -922,9 +922,9 @@ static int sample_bluenoise_mask(int x, int y) {
         g.fillStyle = "red";
       }
 
-      let draw_all_masks = DRAW_ALL_MASKS && this.generator.masks.length > 1;
+      let draw_all_masks = DRAW_ALL_MASKS && this.generator!.masks.length > 1;
 
-      let maxgen = this.generator.max_level();
+      let maxgen = this.generator!.max_level();
 
       for (let si = 0; si < _poffs.length; si++) {
         if (!DRAW_TILED && si > 0) break;
@@ -949,7 +949,7 @@ static int sample_bluenoise_mask(int x, int y) {
           }
 
           (x += _poffs[si][0]), (y += _poffs[si][1]);
-          r = this.generator.r;
+          r = this.generator!.r;
 
           //CMYK
           if (color != j) continue;
@@ -990,12 +990,12 @@ static int sample_bluenoise_mask(int x, int y) {
       }
     }
 
-    this.generator.draw(g);
+    this.generator!.draw(g);
 
     g.restore();
 
     if (DRAW_HISTOGRAM) {
-      let ps = this.generator.points;
+      let ps = this.generator!.points;
       let mdata = this.mask;
 
       g.save();
@@ -1030,7 +1030,7 @@ static int sample_bluenoise_mask(int x, int y) {
       this.reset();
     }
 
-    if (this.gui2 !== undefined && MODE != this.gui2._mode) {
+    if (this.gui2 !== undefined && MODE != this.gui2!._mode) {
       this.switch_gen_ui(this.generator);
     }
 
@@ -1038,9 +1038,9 @@ static int sample_bluenoise_mask(int x, int y) {
       this.on_resize();
     }
 
-    this.gui.on_tick();
+    this.gui!.on_tick();
     if (this.gui2 !== undefined) {
-      this.gui2.on_tick();
+      this.gui2!.on_tick();
     }
   }
 
@@ -1077,12 +1077,12 @@ static int sample_bluenoise_mask(int x, int y) {
         break;
       case 76: //lkey
         _appstate.generator.config.update();
-        this.generator.offs_relax();
+        this.generator!.offs_relax();
         redraw_all();
         break;
       case 75: //kkey
         _appstate.generator.config.update();
-        this.generator.relax();
+        this.generator!.relax();
         redraw_all();
         break;
       case 68: //dkey
@@ -1119,7 +1119,7 @@ static int sample_bluenoise_mask(int x, int y) {
 
         this.next_level();
 
-        console.log("hiearchial level:", this.generator.current_level());
+        console.log("hiearchial level:", this.generator!.current_level());
         redraw_all();
 
         break;
@@ -1134,13 +1134,13 @@ static int sample_bluenoise_mask(int x, int y) {
 
         console.log("\ngoing to next level. . .\n\n");
         this.next_level();
-        console.log("hiearchial level:", this.generator.current_level());
+        console.log("hiearchial level:", this.generator!.current_level());
 
         redraw_all();
         break;
       case 84: //tkey
       case 69: //ekey
-        this.generator.toggle_timer_loop(this, e.shiftKey);
+        this.generator!.toggle_timer_loop(this, e.shiftKey);
         break;
     }
   }
@@ -1192,9 +1192,9 @@ static int sample_bluenoise_mask(int x, int y) {
       window[k] = undefined;
     }
 
-    this.gui.destroy();
+    this.gui!.destroy();
     if (this.gui2 !== undefined) {
-      this.gui2.destroy();
+      this.gui2!.destroy();
     }
     this.gui = undefined;
     this.gui2 = undefined;
@@ -1214,14 +1214,14 @@ static int sample_bluenoise_mask(int x, int y) {
 
   switch_gen_ui(gen: MaskGenerator | undefined) {
     if (this.gui2 !== undefined) {
-      this._gen_ui_cache[this.gui2._mode] = this.gui2.saveVisibility(false);
-      this.gui2.destroy();
+      this._gen_ui_cache[this.gui2!._mode] = this.gui2!.saveVisibility(false);
+      this.gui2!.destroy();
     }
 
     let panel = (this.gui2 = new ui.UI("bn9_gui2", window)); //XXX don't use window!
     panel.check("GEN_MASK", "Generate Mask");
 
-    this.gui2._mode = MODE; //XXX shoud get from gen
+    this.gui2!._mode = MODE; //XXX shoud get from gen
     let this2 = this;
 
     panel.button("save_mask", "Save To Cache", function () {
@@ -1254,7 +1254,7 @@ static int sample_bluenoise_mask(int x, int y) {
     panel2.close();
 
     if (MODE in this._gen_ui_cache) {
-      this.gui2.loadVisibility(this._gen_ui_cache[MODE]);
+      this.gui2!.loadVisibility(this._gen_ui_cache[MODE]);
     }
   }
 
@@ -1265,12 +1265,12 @@ static int sample_bluenoise_mask(int x, int y) {
       window.setTimeout(() => {
         if (this.generator !== undefined && this.gui2 === undefined) {
           this.switch_gen_ui(this.generator);
-          this.gui2.load();
+          this.gui2!.load();
         }
       }, 250);
     } else {
       this.switch_gen_ui(this.generator);
-      this.gui2.load();
+      this.gui2!.load();
     }
 
     let panel = (this.gui = new ui.UI("bn9_gui1", window));
@@ -1381,7 +1381,7 @@ static int sample_bluenoise_mask(int x, int y) {
       panel.check("ALLOW_OVERDRAW", "Allow Overdraw");
     }
 
-    this.gui.load();
+    this.gui!.load();
   }
 }
 util.registerClass(AppState);

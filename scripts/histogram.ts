@@ -24,7 +24,7 @@ let HVAL = 0,
   HNUM = 1,
   HTOT = 2;
 
-let Histogram = class Histogram extends Float64Array {
+class Histogram extends Float64Array {
   tot: number | undefined;
   min: number | undefined;
   max: number | undefined;
@@ -242,6 +242,6 @@ let Histogram = class Histogram extends Float64Array {
     //g.fill();
     g.stroke();
   }
-};
+}
 
 export { Histogram };
