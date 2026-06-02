@@ -1,41 +1,36 @@
 import * as util from "./util.js";
 import * as vectormath from "./vectormath.js";
-var Vector3 = vectormath.Vector3;
-var Matrix4 = vectormath.Matrix4;
-
+const Vector3 = vectormath.Vector3;
+const Matrix4 = vectormath.Matrix4;
 //maximum points per node before splitting
 //make sure to raise this after testing
-var MAXPOINTS = 16;
-var MAXDEPTH = 512;
-
-var log_everything = false;
-
+const MAXPOINTS = 16;
+const MAXDEPTH = 512;
+const log_everything = false;
 /*seems like embedding the points in the nodes, while wasteful of memory,
     should be more cache efficient than referencing another typed array*/
-var NXMIN = 0,
-  NYMIN = 1,
-  NZMIN = 2,
-  NXMAX = 3,
-  NYMAX = 4,
-  NZMAX = 5,
-  NSPLITPLANE = 6,
-  NSPLITPOS = 7,
-  NCHILDA = 8,
-  NCHILDB = 9,
-  NTOTPOINT = 10,
-  TOTN = 11 + MAXPOINTS * 4;
-
+const NXMIN = 0;
+const NYMIN = 1;
+const NZMIN = 2;
+const NXMAX = 3;
+const NYMAX = 4;
+const NZMAX = 5;
+const NSPLITPLANE = 6;
+const NSPLITPOS = 7;
+const NCHILDA = 8;
+const NCHILDB = 9;
+const NTOTPOINT = 10;
+const TOTN = 11 + MAXPOINTS * 4;
 //points are stored (x, y, z, id);
 
-var _insert_split_out = [0, 0];
-var _split_tmps = util.cachering.fromConstructor(Vector3, 1024);
-var _insert_tmps = util.cachering.fromConstructor(Vector3, 1024);
-var _split_tmps_2 = util.cachering.fromConstructor(Vector3, 1024);
-var _foreach_tmp = new Vector3();
-var _tmp = new Vector3();
-var _search2_tmp = new Vector3();
-
-let search_stack = new Int32Array(MAXDEPTH * 8);
+const _insert_split_out = [0, 0];
+const _split_tmps = util.cachering.fromConstructor(Vector3, 1024);
+const _insert_tmps = util.cachering.fromConstructor(Vector3, 1024);
+const _split_tmps_2 = util.cachering.fromConstructor(Vector3, 1024);
+const _foreach_tmp = new Vector3();
+const _tmp = new Vector3();
+const _search2_tmp = new Vector3();
+const search_stack = new Int32Array(MAXDEPTH * 8);
 
 class KDTree {
   min: number[];
@@ -86,12 +81,12 @@ class KDTree {
   }
 
   newNode(min: number[], max: number[]): number {
-    var maxnodes = this.data.length / TOTN;
+    const maxnodes = this.data.length / TOTN;
 
     if (this.usednodes >= maxnodes) {
-      let newdata = new Float64Array(this.data.length * 2);
-      let data = this.data;
-      let ilen = data.length;
+      const newdata = new Float64Array(this.data.length * 2);
+      const data = this.data;
+      const ilen = data.length;
 
       for (let i = 0; i < ilen; i++) {
         newdata[i] = data[i];
@@ -100,8 +95,8 @@ class KDTree {
       this.data = newdata;
     }
 
-    var ni = this.usednodes * TOTN;
-    var data = this.data;
+    const ni = this.usednodes * TOTN;
+    const data = this.data;
 
     for (let j = ni; j < ni + TOTN; j++) {
       data[j] = 0;
@@ -130,7 +125,7 @@ class KDTree {
   }
 
   _insert_recurse(x: number, y: number, z: number, id: number, ni: number, depth: number): void {
-    let data = this.data;
+    const data = this.data;
 
     if (depth >= this.maxdepth) {
       if (log_everything || util.time_ms() - this.last_warn_time > 500) {
@@ -151,16 +146,15 @@ class KDTree {
 
     //not a leaf node?
     if (data[ni + NCHILDA] != 0) {
-      let axis = data[ni + NSPLITPLANE];
-      let split = data[ni + NSPLITPOS];
-
-      let paxis = axis == 0 ? x : axis == 1 ? y : z;
+      const axis = data[ni + NSPLITPLANE];
+      const split = data[ni + NSPLITPOS];
+      const paxis = axis == 0 ? x : axis == 1 ? y : z;
 
       if (paxis == split) {
         //handle case of points exactly on boundary
         //distribute point randomly to children
 
-        let child = !!(Math.random() > 0.5);
+        const child = !!(Math.random() > 0.5);
         //console.log("exact!", child, p[axis], split, axis);
 
         this._insert_recurse(x, y, z, id, data[ni + NCHILDA + child], depth + 1);
@@ -194,13 +188,12 @@ class KDTree {
   }
 
   forEachNode(cb: (n: object) => void, thisvar?: object): void {
-    let cachering = this._node_cachering;
-    let data = this.data;
+    const cachering = this._node_cachering;
+    const data = this.data;
+    const recurse = (ni: number) => {
+      const n = cachering.next();
 
-    let recurse = (ni: number) => {
-      var n = cachering.next();
-
-      for (var i = 0; i < 3; i++) {
+      for (let i = 0; i < 3; i++) {
         n.min[i] = data[ni + i];
         n.max[i] = data[ni + 3 + i];
       }
@@ -225,20 +218,19 @@ class KDTree {
   }
 
   iterAllPoints(cb: (p: object) => void, thisvar?: object): void {
-    let cachering = this._point_cachering;
-
-    let recurse = (ni: number) => {
-      let data = this.data;
+    const cachering = this._point_cachering;
+    const recurse = (ni: number) => {
+      const data = this.data;
 
       if (data[ni + NCHILDA] != 0) {
         recurse(data[ni + NCHILDA]);
         recurse(data[ni + NCHILDB]);
       } else {
-        let totpoint = data[ni + NTOTPOINT];
+        const totpoint = data[ni + NTOTPOINT];
         let j = ni + NTOTPOINT + 1;
 
         for (let i = 0; i < totpoint; i++) {
-          let p = cachering.next();
+          const p = cachering.next();
 
           p.co[0] = data[j++];
           p.co[1] = data[j++];
@@ -265,7 +257,6 @@ class KDTree {
     let data = this.data;
     let startk = ni + NTOTPOINT + 1;
     let totp = data[ni + NTOTPOINT];
-
     let bestaxis = undefined;
     let bestsplit = undefined;
     let bestfit = undefined;
@@ -277,8 +268,8 @@ class KDTree {
     //find best split axis
     for (let axis = 0; axis < 3; axis++) {
       let centroid = 0;
-      let amin = 1e17,
-        amax = -1e17;
+      let amin = 1e17;
+      let amax = -1e17;
 
       for (let j = 0, k = startk; j < totp; j++, k += 4) {
         centroid += data[k + axis];
@@ -299,7 +290,7 @@ class KDTree {
       }
       fit = Math.abs(fit);
 
-      var size = 0;
+      let size = 0;
       for (let k = 0; k < 3; k++) {
         size += Math.max(data[ni + 3 + k], data[ni + k]);
       }
@@ -333,10 +324,10 @@ class KDTree {
     //      console.log(bestsplit, bestaxis, ni);
 
     //split
-    let min1 = _split_tmps.next().zero(),
-      max1 = _split_tmps.next().zero();
-    let min2 = _split_tmps.next().zero(),
-      max2 = _split_tmps.next().zero();
+    const min1 = _split_tmps.next().zero();
+    const max1 = _split_tmps.next().zero();
+    const min2 = _split_tmps.next().zero();
+    const max2 = _split_tmps.next().zero();
 
     for (let i = 0; i < 3; i++) {
       min1[i] = data[ni + i];
@@ -349,8 +340,8 @@ class KDTree {
     max1[bestaxis] = bestsplit;
     min2[bestaxis] = bestsplit;
 
-    let c1 = this.newNode(min1, max1);
-    let c2 = this.newNode(min2, max2);
+    const c1 = this.newNode(min1, max1);
+    const c2 = this.newNode(min2, max2);
 
     data = this.data;
 
@@ -381,7 +372,7 @@ class KDTree {
     callback: (id: number) => boolean | void,
     thisvar?: object
   ): void {
-    var p = _foreach_tmp;
+    const p = _foreach_tmp;
 
     p[0] = x;
     p[1] = y;
@@ -398,11 +389,10 @@ class KDTree {
     thisvar?: object
   ): void {
     let si = 0;
-    let stack = search_stack;
-    let data = this.data;
-    let co = _search2_tmp;
-
-    let rsqr = r * r;
+    const stack = search_stack;
+    const data = this.data;
+    const co = _search2_tmp;
+    const rsqr = r * r;
 
     stack[si++] = this.root;
 
@@ -411,16 +401,16 @@ class KDTree {
         break;
       }
 
-      let ni = stack[--si];
+      const ni = stack[--si];
 
       if (data[ni + NCHILDA] != 0.0) {
         for (let step = 0; step < 2; step++) {
-          let ni2 = data[ni + NCHILDA + step];
+          const ni2 = data[ni + NCHILDA + step];
           let ok = 0;
 
           for (let i = 0; i < 3; i++) {
-            let a = data[ni2 + i],
-              b = data[ni2 + i + 3];
+            const a = data[ni2 + i];
+            const b = data[ni2 + i + 3];
 
             //console.log(a, b, p[i], r);
             ok += !!(p[i] + 1.01 * r >= a && p[i] - 1.01 * r <= b);
@@ -431,7 +421,7 @@ class KDTree {
           }
         }
       } else {
-        let totp = data[ni + NTOTPOINT];
+        const totp = data[ni + NTOTPOINT];
         let k = ni + NTOTPOINT + 1;
 
         for (let j = 0; j < totp; j++, k += 4) {
@@ -439,9 +429,9 @@ class KDTree {
           co[1] = data[k + 1];
           co[2] = data[k + 2];
 
-          let dx = co[0] - p[0];
-          let dy = co[1] - p[1];
-          let dz = p.length > 2 ? co[2] - p[2] : 0;
+          const dx = co[0] - p[0];
+          const dy = co[1] - p[1];
+          const dz = p.length > 2 ? co[2] - p[2] : 0;
 
           if (dx * dx + dy * dy + dz * dz < rsqr) {
             let dostop;
@@ -467,23 +457,22 @@ class KDTree {
 
     let stop = false;
 
-    let data = this.data;
-    let cachering = this._point_cachering;
-    let co = this._search_cachering.next();
-
-    let recurse = (ni: number) => {
+    const data = this.data;
+    const cachering = this._point_cachering;
+    const co = this._search_cachering.next();
+    const recurse = (ni: number) => {
       if (stop) {
         return;
       }
 
       if (data[ni + NCHILDA] != 0) {
         for (let si = 0; si < 2; si++) {
-          let ni2 = data[ni + NCHILDA + si];
+          const ni2 = data[ni + NCHILDA + si];
           let ok = 0;
 
           for (let i = 0; i < 3; i++) {
-            let a = data[ni2 + i],
-              b = data[ni2 + i + 3];
+            const a = data[ni2 + i];
+            const b = data[ni2 + i + 3];
 
             //console.log(a, b, p[i], r);
             ok += !!(p[i] + 2 * r >= a && p[i] - 2 * r <= b);
@@ -494,7 +483,7 @@ class KDTree {
           }
         }
       } else if (data[ni + NCHILDA] == 0) {
-        let totp = data[ni + NTOTPOINT];
+        const totp = data[ni + NTOTPOINT];
         let k = ni + NTOTPOINT + 1;
 
         for (let j = 0; j < totp; j++, k += 4) {
@@ -502,9 +491,9 @@ class KDTree {
           co[1] = data[k + 1];
           co[2] = data[k + 2];
 
-          let dx = co[0] - p[0];
-          let dy = co[1] - p[1];
-          let dz = p.length > 2 ? co[2] - p[2] : 0;
+          const dx = co[0] - p[0];
+          const dy = co[1] - p[1];
+          const dz = p.length > 2 ? co[2] - p[2] : 0;
 
           if (dx * dx + dy * dy + dz * dz < r * r) {
             let dostop;
@@ -528,9 +517,8 @@ class KDTree {
   }
 
   draw(g: CanvasRenderingContext2D): void {
-    let d = this.data;
-
-    let recurse = (ni: number) => {
+    const d = this.data;
+    const recurse = (ni: number) => {
       g.beginPath();
       g.rect(
         d[ni + NXMIN],
@@ -546,18 +534,17 @@ class KDTree {
         //leaf node?
         g.fill();
 
-        let r = (0.25 * (this.max[0] - this.min[0])) / Math.sqrt(this.totpoint);
-        let totpoint = d[ni + NTOTPOINT];
+        const r = (0.25 * (this.max[0] - this.min[0])) / Math.sqrt(this.totpoint);
+        const totpoint = d[ni + NTOTPOINT];
 
         g.beginPath();
 
         for (let i = 0; i < totpoint * 4; i += 4) {
-          let i2 = ni + NTOTPOINT + 1 + i;
-
-          let x = d[i2],
-            y = d[i2 + 1],
-            z = d[i2 + 2],
-            id = d[i2 + 3];
+          const i2 = ni + NTOTPOINT + 1 + i;
+          const x = d[i2];
+          const y = d[i2 + 1];
+          const z = d[i2 + 2];
+          const id = d[i2 + 3];
 
           g.moveTo(x, y);
           g.arc(x, y, r, -Math.PI, Math.PI);
@@ -607,18 +594,18 @@ class KDTree {
       }
     }
 
-    var min = new Vector3();
-    var max = new Vector3();
+    const min = new Vector3();
+    const max = new Vector3();
 
-    for (var i = 0; i < 3; i++) {
+    for (let i = 0; i < 3; i++) {
       min[i] = this.data[this.root + i];
       max[i] = this.data[this.root + 3 + i];
     }
 
-    var root = new Node(min, max);
+    const root = new Node(min, max);
 
     this.iterAllPoints((p: { co: number[]; id: number }, id?: number) => {
-      for (var j = 0; j < 3; j++) {
+      for (let j = 0; j < 3; j++) {
         root.push(p.co[j]);
       }
 
@@ -626,10 +613,10 @@ class KDTree {
     });
 
     for (let i = 0; i < root.length; i += 4) {
-      let i2 = ~~((Math.random() * root.length) / 4) * 4;
+      const i2 = ~~((Math.random() * root.length) / 4) * 4;
 
       for (let j = 0; j < 4; j++) {
-        let t = root[i + j];
+        const t = root[i + j];
         root[i + j] = root[i2 + j];
         root[i2 + j] = t;
       }
@@ -641,7 +628,7 @@ class KDTree {
     }
 
     return;
-    let recurse = (node: Node, depth: number) => {
+    const recurse = (node: Node, depth: number) => {
       if (depth >= this.maxdepth) {
         if (log_everything || util.time_ms() - this.last_warn_time > 500) {
           console.warn("Malformed data: failed to insert point during balancing, depth:", depth);
@@ -655,9 +642,9 @@ class KDTree {
         return;
       }
 
-      let bestfit = undefined,
-        bestpos = undefined,
-        bestaxis = undefined;
+      let bestfit = undefined;
+      let bestpos = undefined;
+      let bestaxis = undefined;
       let size = 0;
 
       for (let axis = 0; axis < 3; axis++) {
@@ -666,8 +653,8 @@ class KDTree {
 
       for (let axis = 0; axis < 3; axis++) {
         let centroid = 0;
-        let amin = 1e17,
-          amax = -1e17;
+        let amin = 1e17;
+        let amax = -1e17;
 
         for (let i = 0; i < node.length; i += 4) {
           centroid += node[i + axis];
@@ -720,14 +707,14 @@ class KDTree {
       max.load(node.max);
 
       max[bestaxis] = bestpos;
-      let n1 = new Node(min, max);
+      const n1 = new Node(min, max);
 
       max.load(node.max);
       min[bestaxis] = bestpos;
-      let n2 = new Node(min, max);
+      const n2 = new Node(min, max);
 
       for (let i = 0; i < node.length; i += 4) {
-        let child = node[i + bestaxis] < bestpos ? n1 : n2;
+        const child = node[i + bestaxis] < bestpos ? n1 : n2;
 
         for (let j = 0; j < 4; j++) {
           child.push(node[i + j]);
@@ -749,13 +736,13 @@ class KDTree {
     this.usednodes = 0;
     this.root = this.newNode(root.min, root.max);
 
-    let recurse2 = (node: Node, ni: number) => {
+    const recurse2 = (node: Node, ni: number) => {
       if (node.nodes[0] !== undefined) {
         this.data[ni + NSPLITPLANE] = node.bestaxis;
         this.data[ni + NSPLITPOS] = node.bestpos;
 
-        let n1 = this.newNode(node.nodes[0].min, node.nodes[0].max);
-        let n2 = this.newNode(node.nodes[1].min, node.nodes[1].max);
+        const n1 = this.newNode(node.nodes[0].min, node.nodes[0].max);
+        const n2 = this.newNode(node.nodes[1].min, node.nodes[1].max);
 
         this.data[ni + NCHILDA] = n1;
         this.data[ni + NCHILDB] = n2;
@@ -764,7 +751,7 @@ class KDTree {
         recurse2(node.nodes[1], n2);
       } else {
         //console.log("yay, found points", ni, node.length/4);
-        let data = this.data;
+        const data = this.data;
 
         data[ni + NTOTPOINT] = node.length / 4;
 

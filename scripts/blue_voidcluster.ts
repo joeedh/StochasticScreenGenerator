@@ -5,16 +5,14 @@ import type { AppState } from "./app.js";
 import type { UI } from "./ui.js";
 import * as fft from "./fft.js";
 import type { MaskConfig } from "./interface.js";
-var Class = util.Class;
-var MaskGenerator = sinterface.MaskGenerator;
-
-var CX = 0,
-  CY = 1,
-  CIX = 2,
-  CIY = 3,
-  CTOT = 4;
-
-let config = {
+const Class = util.Class;
+const MaskGenerator = sinterface.MaskGenerator;
+const CX = 0;
+const CY = 1;
+const CIX = 2;
+const CIY = 3;
+const CTOT = 4;
+const config = {
   BLUEVC_TOTPOINT_MUL: 0.75,
   BLUEVC_POISSON_TEST: true,
   BLUEVC_FILTERWID: 2,
@@ -58,8 +56,7 @@ let config = {
     eidgen: { _cur: 22 },
   }),
 };
-
-var BlueVCGenerator = class BlueVCGenerator extends MaskGenerator {
+const BlueVCGenerator = class BlueVCGenerator extends MaskGenerator {
   level_r_decay: number;
   level: number;
   cur: number;
@@ -81,7 +78,7 @@ var BlueVCGenerator = class BlueVCGenerator extends MaskGenerator {
   }
 
   static build_ui(gui: any) {
-    let panel2 = gui.panel("BlueVC");
+    const panel2 = gui.panel("BlueVC");
 
     panel2.slider("BLUEVC_FILTERWID", "Filter Width", 2.0, 0.0001, 15.0, 0.001, false, false);
     panel2.slider("BLUEVC_BRIGHTNESS", "Brightness", 2.0, 0.0001, 5.0, 0.001, false, false);
@@ -132,21 +129,21 @@ var BlueVCGenerator = class BlueVCGenerator extends MaskGenerator {
   draw(g: CanvasRenderingContext2D) {
     super.draw(g);
 
-    let d = 0.5;
+    const d = 0.5;
     //g.clearRect(-d, -d, 1+d*2, 1+d*2);
 
-    let ps = this.points;
-    let r = this.r * DRAW_RMUL;
+    const ps = this.points;
+    const r = this.r * DRAW_RMUL;
 
-    for (let off of _poffs) {
+    for (const off of _poffs) {
       if ((off[0] != 0.0 || off[1] != 0.0) && !DRAW_TILED) {
         continue;
       }
 
       for (let pi = 0; pi < ps.length; pi += PTOT) {
-        let x = ps[pi] + off[0],
-          y = ps[pi + 1] + off[1],
-          gen = ps[pi + PGEN];
+        let x = ps[pi] + off[0];
+        let y = ps[pi + 1] + off[1];
+        let gen = ps[pi + PGEN];
 
         if (DRAW_OFFS) {
           x += ps[pi + POFFX];
@@ -162,8 +159,8 @@ var BlueVCGenerator = class BlueVCGenerator extends MaskGenerator {
         g.arc(x, y, r * 0.5, -Math.PI, Math.PI);
 
         gen = 1.0 - gen;
-        let f1 = gen,
-          f2 = gen * 0.5;
+        let f1 = gen;
+        let f2 = gen * 0.5;
 
         f1 = ~~(f1 * 255);
         f2 = ~~(f2 * 255);
@@ -192,7 +189,7 @@ var BlueVCGenerator = class BlueVCGenerator extends MaskGenerator {
     this.dimen = size;
     this._done = false;
 
-    let totpoint = (this.totpoint = ~~(size * size * this.config.BLUEVC_TOTPOINT_MUL));
+    const totpoint = (this.totpoint = ~~(size * size * this.config.BLUEVC_TOTPOINT_MUL));
     this.maxpoints = totpoint;
 
     //XXX am I using this particular radius calculation? or overriding it somewhere?
@@ -213,20 +210,19 @@ var BlueVCGenerator = class BlueVCGenerator extends MaskGenerator {
 
   throw() {
     let steps = this.totpoint;
-    let ps = this.points;
-
-    let r = this.final_r;
-    let msize = this.mask_img.width;
+    const ps = this.points;
+    const r = this.final_r;
+    const msize = this.mask_img.width;
 
     for (let i = 0; i < steps; i++) {
-      let pi = ps.length;
+      const pi = ps.length;
 
       for (let j = 0; j < PTOT; j++) {
         ps.push(0);
       }
 
-      let x = util.random(),
-        y = util.random();
+      const x = util.random();
+      const y = util.random();
 
       ps[pi + PDX] = 0; //tag as not processed yet
 
@@ -260,27 +256,26 @@ var BlueVCGenerator = class BlueVCGenerator extends MaskGenerator {
   }
 
   step_intern() {
-    let ps = this.points;
-
-    let cf = this.config;
-    let pi1: number,
-      sumw: number,
-      sumtot: number,
-      r1: number,
-      x1: number,
-      y1: number,
-      off: number[],
-      searchr: number;
-    let searchfac = cf.BLUEVC_FILTERWID;
+    const ps = this.points;
+    const cf = this.config;
+    let pi1: number;
+    let sumw: number;
+    let sumtot: number;
+    let r1: number;
+    let x1: number;
+    let y1: number;
+    let off: number[];
+    let searchr: number;
+    const searchfac = cf.BLUEVC_FILTERWID;
     let bad;
 
-    let callback = (pi2: number) => {
+    const callback = (pi2: number) => {
       if (pi1 == pi2) return;
 
       if (ps[pi2 + PDX] == 0) return;
 
-      let dx = ps[pi2] - x1,
-        dy = ps[pi2 + 1] - y1;
+      const dx = ps[pi2] - x1;
+      const dy = ps[pi2 + 1] - y1;
       let dis = dx * dx + dy * dy;
 
       if (isNaN(dis)) {
@@ -307,13 +302,12 @@ var BlueVCGenerator = class BlueVCGenerator extends MaskGenerator {
       sumtot++;
     };
 
-    let minw = undefined,
-      minpi = undefined,
-      minr = undefined,
-      mingen = undefined;
-    let tree = this.regen_spatial();
-
-    let totpoint = ps.length / PTOT;
+    let minw = undefined;
+    let minpi = undefined;
+    let minr = undefined;
+    let mingen = undefined;
+    const tree = this.regen_spatial();
+    const totpoint = ps.length / PTOT;
     for (let _i = 0; _i < totpoint; _i++) {
       pi1 = Math.floor(Math.random() * 0.9999999 * totpoint) * PTOT;
 
@@ -327,9 +321,8 @@ var BlueVCGenerator = class BlueVCGenerator extends MaskGenerator {
       gen = cf.BLUEVC_RAD_CURVE.evaluate(gen);
 
       //let rgen = 1.0 - Math.min((1.0-gen) + cf.BLUEVC_GENSTART, 1.0 - cf.BLUEVC_GENSTART);
-      let rgen = gen * (1.0 - cf.BLUEVC_GENSTART) + cf.BLUEVC_GENSTART;
-
-      let r = cf.BLUEVC_RADIUS_MUL / Math.sqrt(Math.floor(rgen * this.maxpoints) + 1);
+      const rgen = gen * (1.0 - cf.BLUEVC_GENSTART) + cf.BLUEVC_GENSTART;
+      const r = cf.BLUEVC_RADIUS_MUL / Math.sqrt(Math.floor(rgen * this.maxpoints) + 1);
       //r = this.final_r;
 
       searchr = r * searchfac;
@@ -403,12 +396,12 @@ var BlueVCGenerator = class BlueVCGenerator extends MaskGenerator {
   tonePoints() {
     return; //XXX
 
-    let ps = this.points;
-    let cf = this.config;
+    const ps = this.points;
+    const cf = this.config;
 
     for (let pi = 0; pi < ps.length; pi += PTOT) {
-      let gen = ps[pi + POGEN] / this.maxgen;
-      let d = 0.3; //stupid hack to fix cut off error
+      const gen = ps[pi + POGEN] / this.maxgen;
+      const d = 0.3; //stupid hack to fix cut off error
 
       ps[pi + PGEN] = cf.BLUEVC_GEN_CURVE.evaluate(gen) * this.maxgen * BLUEVC_BRIGHTNESS;
     }

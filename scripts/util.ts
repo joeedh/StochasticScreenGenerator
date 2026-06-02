@@ -9,7 +9,7 @@ const Class = typesystem.Class;
 
 window.tm = 0.0;
 
-var time_ms = function time_ms() {
+const time_ms = function time_ms() {
   if (window.performance) return window.performance.now();
   else return new Date().getMilliseconds();
 };
@@ -19,13 +19,13 @@ class RandomArray<T> extends Array<T> {
   //pop by swapping with last item in unordered array
   pop_i(i: number): T {
     if (this.length < 2) {
-      var ret = this[i];
+      const ret = this[i];
 
       this.length = 0;
       return ret;
     }
 
-    var ret = this[i];
+    const ret = this[i];
     this[i] = this[this.length - 1];
     this.length--;
 
@@ -33,7 +33,7 @@ class RandomArray<T> extends Array<T> {
   }
 
   remove(item: T, no_error?: boolean): void {
-    var i = this.indexOf(item);
+    const i = this.indexOf(item);
 
     if (i < 0) {
       if (!no_error) {
@@ -57,13 +57,13 @@ class cachering<T> extends Array<T> {
 
     this.cur = 0;
 
-    for (var i = 0; i < size; i++) {
+    for (let i = 0; i < size; i++) {
       this.push(func());
     }
   }
 
   static fromConstructor(cls: new () => any, size: number) {
-    var func = function () {
+    const func = function () {
       return new cls();
     };
 
@@ -71,7 +71,7 @@ class cachering<T> extends Array<T> {
   }
 
   next() {
-    var ret = this[this.cur];
+    const ret = this[this.cur];
     this.cur = (this.cur + 1) % this.length;
 
     return ret;
@@ -94,7 +94,7 @@ class SetIter {
   }
 
   next() {
-    var ret = this.ret;
+    const ret = this.ret;
 
     while (this.i < this.set.items.length && this.set.items[this.i] === EmptySlot) {
       this.i++;
@@ -133,7 +133,7 @@ class set {
 
     if (input != undefined) {
       if (Symbol.iterator in input) {
-        for (var item of input) {
+        for (const item of input) {
           this.add(item);
         }
       } else if ("forEach" in input) {
@@ -141,7 +141,7 @@ class set {
           this.add(item);
         }, this);
       } else if (input instanceof Array) {
-        for (var i = 0; i < input.length; i++) {
+        for (let i = 0; i < input.length; i++) {
           this.add(input[i]);
         }
       }
@@ -153,17 +153,17 @@ class set {
   }
 
   add(item: object) {
-    var key = item[Symbol.keystr]();
+    const key = item[Symbol.keystr]();
 
     if (key in this.keys) return;
 
     if (this.freelist.length > 0) {
-      var i = this.freelist.pop();
+      const i = this.freelist.pop();
 
       this.keys[key] = i;
       this.items[i] = item;
     } else {
-      var i = this.items.length;
+      const i = this.items.length;
 
       this.keys[key] = i;
       this.items.push(item);
@@ -173,14 +173,14 @@ class set {
   }
 
   remove(item: object) {
-    var key = item[Symbol.keystr]();
+    const key = item[Symbol.keystr]();
 
     if (!(key in this.keys)) {
       console.trace("Warning, item", item, "is not in set");
       return;
     }
 
-    var i = this.keys[key];
+    const i = this.keys[key];
     this.freelist.push(i);
     this.items[i] = EmptySlot;
 
@@ -194,8 +194,8 @@ class set {
   }
 
   forEach(func: (item: object) => void, thisvar?: object) {
-    for (var i = 0; i < this.items.length; i++) {
-      var item = this.items[i];
+    for (let i = 0; i < this.items.length; i++) {
+      const item = this.items[i];
 
       if (item === EmptySlot) continue;
 
@@ -204,7 +204,7 @@ class set {
   }
 }
 
-var _hash_null = {};
+const _hash_null = {};
 
 class hashtable {
   items: object[];
@@ -220,7 +220,7 @@ class hashtable {
   set(key: object, val: object) {
     key = key[Symbol.keystr]();
 
-    var i;
+    let i;
     if (!(key in this._keys)) {
       i = this.items.length;
       this.items.push(0);
@@ -242,7 +242,7 @@ class hashtable {
       return;
     }
 
-    var i = this._keys[key];
+    const i = this._keys[key];
     this.items[i] = _hash_null;
     delete this._keys[key];
     this.length--;
@@ -273,11 +273,11 @@ class hashtable {
   }
 
   values() {
-    var ret = [];
-    var len = this.items.length;
+    const ret = [];
+    const len = this.items.length;
 
-    for (var i = 0; i < len; i++) {
-      var item = this.items[i];
+    for (let i = 0; i < len; i++) {
+      const item = this.items[i];
       if (item !== _hash_null) ret.push(item);
     }
 
@@ -287,8 +287,8 @@ class hashtable {
   forEach(cb: (key: string, val: object) => void, thisvar?: object) {
     if (thisvar == undefined) thisvar = self;
 
-    for (var k in this._keys) {
-      var i = this._keys[k];
+    for (const k in this._keys) {
+      const i = this._keys[k];
       cb.call(thisvar, k, this.items[i]);
     }
   }
@@ -316,17 +316,16 @@ class IDGen {
   }
 
   static fromJSON(obj: { _cur: number }) {
-    var ret = new IDGen();
+    const ret = new IDGen();
     ret._cur = obj._cur;
     return ret;
   }
 }
 
 function get_callstack(err?: Error): string[] {
-  var callstack: string[] = [];
-  var isCallstackPopulated = false;
-
-  var err_was_undefined = err == undefined;
+  const callstack: string[] = [];
+  let isCallstackPopulated = false;
+  const err_was_undefined = err == undefined;
 
   if (err == undefined) {
     try {
@@ -339,12 +338,12 @@ function get_callstack(err?: Error): string[] {
   if (err != undefined) {
     if (err.stack) {
       //Firefox
-      var lines = err.stack.split("\n");
-      var len = lines.length;
-      for (var i = 0; i < len; i++) {
+      const lines = err.stack.split("\n");
+      const len = lines.length;
+      for (let i = 0; i < len; i++) {
         if (1) {
           lines[i] = lines[i].replace(/@http\:\/\/.*\//, "|");
-          var l = lines[i].split("|");
+          const l = lines[i].split("|");
           lines[i] = l[1] + ": " + l[0];
           lines[i] = lines[i].trim();
           callstack.push(lines[i]);
@@ -358,11 +357,11 @@ function get_callstack(err?: Error): string[] {
       isCallstackPopulated = true;
     } else if (window.opera && e.message) {
       //Opera
-      var lines = err.message.split("\n");
-      var len = lines.length;
-      for (var i = 0; i < len; i++) {
+      const lines = err.message.split("\n");
+      const len = lines.length;
+      for (let i = 0; i < len; i++) {
         if (lines[i].match(/^\s*[A-Za-z0-9\-_\$]+\(/)) {
-          var entry = lines[i];
+          let entry = lines[i];
           //Append next line also since it has the file info
           if (lines[i + 1]) {
             entry += " at " + lines[i + 1];
@@ -379,14 +378,14 @@ function get_callstack(err?: Error): string[] {
     }
   }
 
-  var limit = 24;
+  const limit = 24;
   if (!isCallstackPopulated) {
     //IE and Safari
-    var currentFunction = arguments.callee.caller;
-    var i = 0;
+    let currentFunction = arguments.callee.caller;
+    let i = 0;
     while (currentFunction && i < 24) {
-      var fn = currentFunction.toString();
-      var fname = fn.substring(fn.indexOf("function") + 8, fn.indexOf("")) || "anonymous";
+      const fn = currentFunction.toString();
+      const fname = fn.substring(fn.indexOf("function") + 8, fn.indexOf("")) || "anonymous";
       callstack.push(fname);
       currentFunction = currentFunction.caller;
 
@@ -397,24 +396,22 @@ function get_callstack(err?: Error): string[] {
   return callstack;
 }
 
-var print_stack = function print_stack(err?: Error) {
+const print_stack = function print_stack(err?: Error) {
   try {
-    var cs = get_callstack(err);
+    const cs = get_callstack(err);
   } catch (err2) {
     console.log("Could not fetch call stack.");
     return;
   }
 
   console.log("Callstack:");
-  for (var i = 0; i < cs.length; i++) {
+  for (let i = 0; i < cs.length; i++) {
     console.log(cs[i]);
   }
 };
-
-var fetch_file = function fetch_file(path: string) {
-  var url = location.origin + "/" + path;
-
-  var req = new XMLHttpRequest();
+const fetch_file = function fetch_file(path: string) {
+  const url = location.origin + "/" + path;
+  const req = new XMLHttpRequest();
 
   return new Promise(function (accept, reject) {
     req.open("GET", url);
@@ -460,7 +457,7 @@ class MersenneRandom {
 
     this.mt[0] = seed; // Initialize the initial state to the seed
 
-    for (var i = 1; i < 624; i++) {
+    for (let i = 1; i < 624; i++) {
       this.mt[i] = _int32(1812433253 * (this.mt[i - 1] ^ (this.mt[i - 1] >> 30)) + i);
     }
   }
@@ -468,7 +465,7 @@ class MersenneRandom {
   extract_number() {
     if (this.index >= 624) this.twist();
 
-    var y = this.mt[this.index];
+    let y = this.mt[this.index];
 
     // Right shift by 11 bits
     y = y ^ (y >> 11);
@@ -485,10 +482,10 @@ class MersenneRandom {
   }
 
   twist() {
-    for (var i = 0; i < 624; i++) {
+    for (let i = 0; i < 624; i++) {
       // Get the most significant bit and add it to the less significant
       // bits of the next number
-      var y = _int32((this.mt[i] & 0x80000000) + (this.mt[(i + 1) % 624] & 0x7fffffff));
+      const y = _int32((this.mt[i] & 0x80000000) + (this.mt[(i + 1) % 624] & 0x7fffffff));
       this.mt[i] = this.mt[(i + 397) % 624] ^ (y >> 1);
 
       if (y % 2 != 0) this.mt[i] = this.mt[i] ^ 0x9908b0df;
@@ -499,19 +496,16 @@ class MersenneRandom {
 }
 typesystem.registerClass(MersenneRandom);
 
-var _mt = new MersenneRandom(0);
-var random = function () {
+const _mt = new MersenneRandom(0);
+const random = function () {
   return _mt.extract_number() / (1 << 30);
 };
-
-var seed = function (n: number) {
+const seed = function (n: number) {
   //  console.trace("seed called");
   _mt.seed(n);
 };
-
-var _inthash_none = (1 << 31) - 1;
-
-var hashsizes = [
+const _inthash_none = (1 << 31) - 1;
+const hashsizes = [
   5, 11, 19, 37, 67, 127, 223, 383, 653, 1117, 1901, 3251, 5527, 9397, 15991, 27191, 46229, 78593,
   133631, 227177, 38619, 656587, 1116209, 1897561, 3225883, 5484019, 9322861, 15848867, 26943089,
   45803279, 77865577, 132371489, 225031553,
@@ -541,20 +535,20 @@ class IntHash extends Array<number> {
   }
 
   toJSON() {
-    var hash = [];
-    var totelem = this.totelem;
+    const hash = [];
+    const totelem = this.totelem;
 
-    for (var i = 0; i < this.length; i += totelem) {
+    for (let i = 0; i < this.length; i += totelem) {
       if (this[i] == _inthash_none) {
         continue;
       }
 
-      for (var j = 0; j < totelem; j++) {
+      for (let j = 0; j < totelem; j++) {
         hash.push(this[i + j]);
       }
     }
 
-    var ret = {
+    const ret = {
       size: this.used,
       totelem: this.totelem,
       hash: hash,
@@ -564,17 +558,16 @@ class IntHash extends Array<number> {
   }
 
   static fromJSON(obj: { totelem: number; hash: number[] }) {
-    var ret = new IntHash(obj.totelem - 1);
-
-    var hash = obj.hash,
-      totelem = obj.totelem;
-    var vals = new Array(totelem);
+    const ret = new IntHash(obj.totelem - 1);
+    const hash = obj.hash;
+    const totelem = obj.totelem;
+    const vals = new Array(totelem);
 
     //console.log("TOTELEM", totelem, hash);
     //return ret;
 
-    for (var i = 0; i < hash.length; i += totelem) {
-      for (var j = 0; j < totelem - 1; j++) {
+    for (let i = 0; i < hash.length; i += totelem) {
+      for (let j = 0; j < totelem - 1; j++) {
         vals[j] = hash[i + j + 1];
       }
 
@@ -585,12 +578,11 @@ class IntHash extends Array<number> {
   }
 
   nextsize() {
-    var size = hashsizes[++this.cursize];
-    var old = this.length,
-      totelem = this.totelem;
-
-    var cpy = [];
-    for (var i = 0; i < this.length; i++) {
+    const size = hashsizes[++this.cursize];
+    const old = this.length;
+    const totelem = this.totelem;
+    const cpy = [];
+    for (let i = 0; i < this.length; i++) {
       cpy.push(this[i]);
     }
     //var cpy = this.slice(0, this.length);
@@ -599,15 +591,15 @@ class IntHash extends Array<number> {
     this.fill(_inthash_none, 0, this.length);
     this.used = 0;
 
-    var vals = new Array(totelem - 1);
+    const vals = new Array(totelem - 1);
 
-    for (var i = 0; i < cpy.length; i += totelem) {
-      var key = cpy[i];
+    for (let i = 0; i < cpy.length; i += totelem) {
+      const key = cpy[i];
       if (key === _inthash_none) {
         continue;
       }
 
-      for (var j = 1; j < totelem; j++) {
+      for (let j = 1; j < totelem; j++) {
         vals[j - 1] = cpy[i + j];
       }
 
@@ -619,7 +611,7 @@ class IntHash extends Array<number> {
   set(key, vals) {
     key = ~~key;
 
-    var totelem = this.totelem;
+    const totelem = this.totelem;
 
     if (this.used > this.length / (3 * totelem)) {
       this.nextsize();
@@ -631,11 +623,10 @@ class IntHash extends Array<number> {
       this.nextsize();
     }
 
-    var size = ~~(this.length / totelem);
-    var h = (key % size) * totelem;
-    var _i = 0;
-
-    var add = 1;
+    const size = ~~(this.length / totelem);
+    let h = (key % size) * totelem;
+    let _i = 0;
+    let add = 1;
     while (this[h] != key && this[h] != _inthash_none) {
       add = add * 2 + 1;
 
@@ -652,7 +643,7 @@ class IntHash extends Array<number> {
 
     this[h] = key;
 
-    for (var i = 1; i < totelem; i++) {
+    for (let i = 1; i < totelem; i++) {
       this[h + i] = vals[i - 1];
     }
   }
@@ -660,18 +651,18 @@ class IntHash extends Array<number> {
   forEach(cb, thisvar) {
     thisvar = thisvar == undefined ? this : thisvar;
 
-    var totelem = this.totelem;
-    var vals = this.forEach_rets.next();
+    const totelem = this.totelem;
+    const vals = this.forEach_rets.next();
 
-    for (var i = 0; i < this.length; i += totelem) {
-      var key = this[i];
-      var vals = this.forEach_rets.next();
+    for (let i = 0; i < this.length; i += totelem) {
+      const key = this[i];
+      const vals = this.forEach_rets.next();
 
       if (key == _inthash_none && this[i + 1] == _inthash_none) {
         continue;
       }
 
-      for (var j = 0; j < totelem - 1; j++) {
+      for (let j = 0; j < totelem - 1; j++) {
         vals[j] = this[i + 1 + j];
       }
 
@@ -682,13 +673,11 @@ class IntHash extends Array<number> {
   get(key) {
     key = ~~key;
 
-    var totelem = this.totelem;
-
-    var size = ~~(this.length / totelem);
-    var h = (key % size) * totelem;
-    var _i = 0;
-
-    var add = 1;
+    const totelem = this.totelem;
+    const size = ~~(this.length / totelem);
+    let h = (key % size) * totelem;
+    let _i = 0;
+    let add = 1;
     while (this[h] != key && this[h] != _inthash_none) {
       add = add * 2 + 1;
       h = (key + add) % size;
@@ -702,8 +691,8 @@ class IntHash extends Array<number> {
 
     if (this[h] != key) return undefined;
 
-    var ret = this.get_rets.next();
-    for (var i = 0; i < totelem - 1; i++) {
+    const ret = this.get_rets.next();
+    for (let i = 0; i < totelem - 1; i++) {
       ret[i] = this[h + i + 1];
     }
 
@@ -713,13 +702,11 @@ class IntHash extends Array<number> {
   has(key) {
     key = ~~key;
 
-    var totelem = this.totelem;
-
-    var size = ~~(this.length / totelem);
-    var h = (key % size) * totelem;
-    var _i = 0;
-
-    var add = 1;
+    const totelem = this.totelem;
+    const size = ~~(this.length / totelem);
+    let h = (key % size) * totelem;
+    let _i = 0;
+    let add = 1;
     while (this[h] != key && this[h] != _inthash_none) {
       add = add * 2 + 1;
       h = (key + add) % size;
@@ -739,14 +726,14 @@ class IntHash extends Array<number> {
 }
 typesystem.registerClass(IntHash);
 
-var test_inthash = function () {
-  var ihash = new IntHash(1);
-  var vals = [0, 1];
+const test_inthash = function () {
+  const ihash = new IntHash(1);
+  const vals = [0, 1];
 
   seed(0);
 
-  for (var i = 0; i < 29; i++) {
-    var ri = ~~(random() * 4096);
+  for (let i = 0; i < 29; i++) {
+    const ri = ~~(random() * 4096);
     vals[0] = i;
     vals[1] = ri;
 
@@ -757,22 +744,21 @@ var test_inthash = function () {
   }
 
   console.log("\n\n=====");
-  var c = 0;
+  let c = 0;
   ihash.forEach(function (key, vals) {
     //console.log(key, ""+vals);
     console.log(ihash.has(key), ihash.get(key), vals);
     c++;
   }, this);
 
-  var json = JSON.stringify(ihash);
+  const json = JSON.stringify(ihash);
   console.log(json);
   console.log("\nused", ihash.used, c);
 
-  var ihash2 = IntHash.fromJSON(JSON.parse(json));
-  var json2 = JSON.stringify(ihash2);
-
-  var ihash3 = IntHash.fromJSON(JSON.parse(json2));
-  var json3 = JSON.stringify(ihash3);
+  const ihash2 = IntHash.fromJSON(JSON.parse(json));
+  const json2 = JSON.stringify(ihash2);
+  const ihash3 = IntHash.fromJSON(JSON.parse(json2));
+  const json3 = JSON.stringify(ihash3);
   console.log(json2, "\n", json3, "\n", json2 == json3);
 
   return undefined;

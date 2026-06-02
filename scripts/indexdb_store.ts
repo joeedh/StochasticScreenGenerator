@@ -1,5 +1,5 @@
 import * as util from "./util.js";
-let IndexDBStore = class IndexDBStore {
+const IndexDBStore = class IndexDBStore {
   dbname: string;
   promise: Promise<void | IDBDatabase> | undefined;
 
@@ -12,10 +12,10 @@ let IndexDBStore = class IndexDBStore {
         throw new Error("This browser doesn't support IndexedDB");
       }
 
-      let res = indexedDB.open(this.dbname, 5);
+      const res = indexedDB.open(this.dbname, 5);
 
       res.onupgradeneeded = (event) => {
-        let upgradeDb = event.target.result;
+        const upgradeDb = event.target.result;
 
         upgradeDb.onerror = (event) => {
           console.warn("IndexedDBError", event);
@@ -25,17 +25,16 @@ let IndexDBStore = class IndexDBStore {
         if (!upgradeDb.objectStoreNames.contains(this.dbname)) {
           console.log("creating idb database. . .");
 
-          let store = upgradeDb.createObjectStore(this.dbname, { keyPath: "_key" });
+          const store = upgradeDb.createObjectStore(this.dbname, { keyPath: "_key" });
 
           store.createIndex("index", "data", {});
         }
       };
 
       res.onsuccess = (event) => {
-        let db = event.target.result;
-
-        let tx = db.transaction(this.dbname, "readwrite");
-        let store = tx.objectStore(this.dbname);
+        const db = event.target.result;
+        const tx = db.transaction(this.dbname, "readwrite");
+        const store = tx.objectStore(this.dbname);
 
         store.count().onsuccess = (event) => {
           if (event.target.result == 0) {
@@ -57,13 +56,13 @@ let IndexDBStore = class IndexDBStore {
   }
 
   _connect(): Promise<void | IDBDatabase> {
-    let promise = this.promise;
+    const promise = this.promise;
 
     this.promise = new Promise((accept, reject) => {
-      let connect = () => {
-        let res = indexedDB.open(this.dbname, 5);
+      const connect = () => {
+        const res = indexedDB.open(this.dbname, 5);
         res.onsuccess = (event) => {
-          let db = event.target.result;
+          const db = event.target.result;
 
           accept(db);
         };
@@ -91,10 +90,9 @@ let IndexDBStore = class IndexDBStore {
   write(key: string, val) {
     return new Promise((accept, reject) => {
       this._connect().then((db) => {
-        let tx = db.transaction(this.dbname, "readwrite");
-        let store = tx.objectStore(this.dbname);
-
-        let req = store.getAll();
+        const tx = db.transaction(this.dbname, "readwrite");
+        const store = tx.objectStore(this.dbname);
+        const req = store.getAll();
 
         req.onsuccess = (event) => {
           let data = event.target.result;
@@ -114,10 +112,9 @@ let IndexDBStore = class IndexDBStore {
   keys(): Promise<string[]> {
     return new Promise((accept, reject) => {
       this._connect().then((db) => {
-        let tx = db.transaction(this.dbname, "readwrite");
-        let store = tx.objectStore(this.dbname);
-
-        let req = store.getAll();
+        const tx = db.transaction(this.dbname, "readwrite");
+        const store = tx.objectStore(this.dbname);
+        const req = store.getAll();
 
         req.onsuccess = (event) => {
           let data = event.target.result;
@@ -127,8 +124,8 @@ let IndexDBStore = class IndexDBStore {
             data = data[0];
           }
 
-          let keys = [];
-          for (let k of Object.keys(data)) {
+          const keys = [];
+          for (const k of Object.keys(data)) {
             if (k !== "_key") {
               keys.push(k);
             }
@@ -143,10 +140,9 @@ let IndexDBStore = class IndexDBStore {
   read(key: string, val) {
     return new Promise((accept, reject) => {
       this._connect().then((db) => {
-        let tx = db.transaction(this.dbname, "readwrite");
-        let store = tx.objectStore(this.dbname);
-
-        let req = store.getAll();
+        const tx = db.transaction(this.dbname, "readwrite");
+        const store = tx.objectStore(this.dbname);
+        const req = store.getAll();
 
         req.onsuccess = (event) => {
           let data = event.target.result;
@@ -164,9 +160,8 @@ let IndexDBStore = class IndexDBStore {
 };
 
 let test_idgen = 0;
-
-var test = function () {
-  let store = new IndexDBStore("test");
+const test = function () {
+  const store = new IndexDBStore("test");
   store.write("bleh", [test_idgen++, 1, 2, 3]);
 
   store.read("bleh").then((val) => {
@@ -177,9 +172,8 @@ var test = function () {
     console.log(keys);
   });
 };
-
-var readTest = function () {
-  let store = new IndexDBStore("test");
+const readTest = function () {
+  const store = new IndexDBStore("test");
 
   store.keys().then((keys) => {
     console.log(keys);

@@ -6,17 +6,16 @@ import type { UI } from "./ui.js";
 import * as fft from "./fft.js";
 import * as voidcluster from "./void_cluster.js";
 import * as sph from "./sph.js";
-var Class = util.Class;
-var MaskGenerator = sinterface.MaskGenerator;
+const Class = util.Class;
+const MaskGenerator = sinterface.MaskGenerator;
+const CX = 0;
+const CY = 1;
+const CIX = 2;
+const CIY = 3;
+const CTOT = 4;
+let _seed = 0;
 
-var CX = 0,
-  CY = 1,
-  CIX = 2,
-  CIY = 3,
-  CTOT = 4;
-var _seed = 0;
-
-let config = {
+const config = {
   MASKOPT_REPEAT: 2,
   MASKOPT_SPEED: 1.0,
   MASKOPT_RELAX_STEPS: 7,
@@ -31,8 +30,7 @@ let config = {
   MASKOPT_TONECURVE: new cconst.EditableCurve("MO Tone Curve"),
   MASKOPT_TOTPOINT_MUL: 0.8,
 };
-
-var MaskOptGenerator = class MaskOptGenerator extends MaskGenerator {
+const MaskOptGenerator = class MaskOptGenerator extends MaskGenerator {
   level_r_decay: number;
   level: number;
   mask_image: ImageData;
@@ -56,7 +54,7 @@ var MaskOptGenerator = class MaskOptGenerator extends MaskGenerator {
   }
 
   static build_ui(gui): void {
-    var panel2 = gui.panel("Mask Optimize");
+    const panel2 = gui.panel("Mask Optimize");
 
     panel2.slider("MASKOPT_TOTPOINT_MUL", "PointsMul", 0.8, 0.001, 1.0, 0.001, false, false);
 
@@ -75,7 +73,7 @@ var MaskOptGenerator = class MaskOptGenerator extends MaskGenerator {
     panel2.slider("MASKOPT_OFFSET_POWER", "Off Power", 1.0, -3.0, 9.0, 0.001, false, false);
     panel2.check("MASKOPT_DO_OFFSET_POWER", "OffsLvlPower");
 
-    let panel3 = panel2.panel("Tone Curve");
+    const panel3 = panel2.panel("Tone Curve");
     window.MASKOPT_TONECURVE = panel3.curve("MASKOPT_TONECURVE", "Tone Curve").curve;
     panel3.close();
 
@@ -92,13 +90,12 @@ var MaskOptGenerator = class MaskOptGenerator extends MaskGenerator {
     d = d != 0.0 ? Math.sqrt(d) : 0.0;
     d = Math.cos(d * 26.5) * 0.5 + 0.5;
 
-    let th = this._step * 0.05 * cf.MASKOPT_ROT_SPEED;
-
-    let band = Math.cos(th) * x + Math.sin(th) * y;
-    let band2 = Math.cos(th + Math.PI * 0.5) * x + Math.sin(th + Math.PI * 0.5) * y;
+    const th = this._step * 0.05 * cf.MASKOPT_ROT_SPEED;
+    const band = Math.cos(th) * x + Math.sin(th) * y;
+    const band2 = Math.cos(th + Math.PI * 0.5) * x + Math.sin(th + Math.PI * 0.5) * y;
 
     d = Math.tent(band + this._step * 0.05 * cf.MASKOPT_ROT_SPEED); //Math.floor(y*5)/5);
-    let d2 = Math.tent(band2 + this._step * 0.05 * cf.MASKOPT_ROT_SPEED); //Math.floor(y*5)/5);
+    const d2 = Math.tent(band2 + this._step * 0.05 * cf.MASKOPT_ROT_SPEED); //Math.floor(y*5)/5);
 
     //d = Math.max(d, d2);
     //d = Math.sqrt(d*d2);
@@ -120,13 +117,12 @@ var MaskOptGenerator = class MaskOptGenerator extends MaskGenerator {
   }
 
   throw(config: sinterface.MaskConfig): void {
-    let size2 = this.size2;
-
-    let cf = config;
-    let ps = this.points,
-      mps = this.mpoints;
-    let totpoint = this.totpoint;
-    let mask_image = this.mask_img;
+    const size2 = this.size2;
+    const cf = config;
+    const ps = this.points;
+    const mps = this.mpoints;
+    const totpoint = this.totpoint;
+    const mask_image = this.mask_img;
 
     for (let _i = 0; _i < size2 * size2; _i++) {
       if (this.points.length / PTOT >= totpoint) {
@@ -134,14 +130,12 @@ var MaskOptGenerator = class MaskOptGenerator extends MaskGenerator {
       }
 
       //let i = ~~(Math.random()*totpoint*0.9999999999);
-      let i = _i;
-      let ix = i % size2,
-        iy = ~~(i / size2);
-
-      let x = (ix + util.random() * 0.0 + 0.5) / size2,
-        y = (iy + util.random() * 0.0 + 0.5) / size2;
-
-      let pi = mps.length;
+      const i = _i;
+      const ix = i % size2;
+      const iy = ~~(i / size2);
+      const x = (ix + util.random() * 0.0 + 0.5) / size2;
+      const y = (iy + util.random() * 0.0 + 0.5) / size2;
+      const pi = mps.length;
 
       for (let j = 0; j < PTOT; j++) {
         mps.push(0);
@@ -159,11 +153,9 @@ var MaskOptGenerator = class MaskOptGenerator extends MaskGenerator {
   }
 
   throw_vc(config: sinterface.MaskConfig): void {
-    let cf = config.copy();
-
-    let size2 = this.size2;
-
-    let vc = new voidcluster.VoidClusterGenerator(this.appstate);
+    const cf = config.copy();
+    const size2 = this.size2;
+    const vc = new voidcluster.VoidClusterGenerator(this.appstate);
     vc.config = cf;
     vc.reset(size2, this.appstate, this.mask_img);
 
@@ -171,7 +163,7 @@ var MaskOptGenerator = class MaskOptGenerator extends MaskGenerator {
       vc.step();
     }
 
-    let mps = (this.mpoints = vc.points);
+    const mps = (this.mpoints = vc.points);
     for (let mpi = 0; mpi < mps.length; mpi += PTOT) {
       mps[mpi + PGEN] /= vc.maxgen;
     }
@@ -193,9 +185,10 @@ var MaskOptGenerator = class MaskOptGenerator extends MaskGenerator {
 
     this.repeat = MASKOPT_REPEAT;
 
-    let size2 = (this.size2 = Math.ceil(Math.sqrt(size * size * this.config.MASKOPT_TOTPOINT_MUL)));
-
-    let totpoint = (this.totpoint = ~~(size2 * size2));
+    const size2 = (this.size2 = Math.ceil(
+      Math.sqrt(size * size * this.config.MASKOPT_TOTPOINT_MUL)
+    ));
+    const totpoint = (this.totpoint = ~~(size2 * size2));
     this.maxpoints = totpoint;
     this.maxgen = 1.0;
 
@@ -208,19 +201,17 @@ var MaskOptGenerator = class MaskOptGenerator extends MaskGenerator {
 
   retile(cf: sinterface.MaskConfig): void {
     this.points.length = 0;
-    let mps = this.mpoints,
-      ps = this.points,
-      mask_image = this.mask_image;
-
-    let totpoint = (this.repeat * this.repeat * this.mpoints.length) / PTOT;
+    const mps = this.mpoints;
+    const ps = this.points;
+    const mask_image = this.mask_image;
+    const totpoint = (this.repeat * this.repeat * this.mpoints.length) / PTOT;
 
     for (let i = 0; i < this.repeat; i++) {
       for (let j = 0; j < this.repeat; j++) {
         for (let k = 0; k < mps.length; k += PTOT) {
-          let pi = ps.length;
-
-          let x = mps[k] / this.repeat + i / this.repeat,
-            y = mps[k + 1] / this.repeat + j / this.repeat;
+          const pi = ps.length;
+          const x = mps[k] / this.repeat + i / this.repeat;
+          const y = mps[k + 1] / this.repeat + j / this.repeat;
 
           let d = this.sample(cf, x, y);
           d *= 0.98;
@@ -254,12 +245,12 @@ var MaskOptGenerator = class MaskOptGenerator extends MaskGenerator {
             throw new Error("NaN5");
           }
 
-          let final_r = 0.9 / Math.sqrt(totpoint);
-          let max_r = final_r * 7.0;
+          const final_r = 0.9 / Math.sqrt(totpoint);
+          const max_r = final_r * 7.0;
 
           d = MASKOPT_TONECURVE.evaluate(d);
 
-          let pr = final_r + (max_r - final_r) * d;
+          const pr = final_r + (max_r - final_r) * d;
 
           //pr = final_r;
           ps[pi + PD] = mps[pi + PGEN];
@@ -283,7 +274,7 @@ var MaskOptGenerator = class MaskOptGenerator extends MaskGenerator {
   }
 
   step(): void {
-    let cf = this.config;
+    const cf = this.config;
 
     for (let i = 0; i < cf.MASKOPT_RELAX_STEPS; i++) {
       this.relax();
@@ -299,8 +290,8 @@ var MaskOptGenerator = class MaskOptGenerator extends MaskGenerator {
   }
 
   calc_offsets(cf: sinterface.MaskConfig): void {
-    let ps = this.points,
-      mps = this.mpoints;
+    const ps = this.points;
+    const mps = this.mpoints;
 
     //zero summation fields
     for (let mi = 0; mi < mps.length; mi += PTOT) {
@@ -308,10 +299,9 @@ var MaskOptGenerator = class MaskOptGenerator extends MaskGenerator {
     }
 
     for (let pi = 0; pi < ps.length; pi += PTOT) {
-      let mi = ps[pi + PD];
-
-      let dx = ps[pi] - ps[pi + POLDX];
-      let dy = ps[pi + 1] - ps[pi + POLDY];
+      const mi = ps[pi + PD];
+      const dx = ps[pi] - ps[pi + POLDX];
+      const dy = ps[pi + 1] - ps[pi + POLDY];
 
       if (isNaN(dx) || isNaN(dy)) {
         console.log(dx, dy, mi, ps[pi], ps[pi + 1]);
@@ -329,8 +319,8 @@ var MaskOptGenerator = class MaskOptGenerator extends MaskGenerator {
         continue;
       }
 
-      let dx = mps[mi + PDX] / mps[mi + POLDX];
-      let dy = mps[mi + PDY] / mps[mi + POLDX];
+      const dx = mps[mi + PDX] / mps[mi + POLDX];
+      const dy = mps[mi + PDY] / mps[mi + POLDX];
 
       if (isNaN(dx) || isNaN(dy)) {
         console.log(dx, dy, mps[mi + POLDX], mi, mps[mi + PDX]);
@@ -353,19 +343,15 @@ var MaskOptGenerator = class MaskOptGenerator extends MaskGenerator {
 
     //now compute lower-level offsets
     for (let pi = 0; pi < ps.length; pi += PTOT) {
-      let x = ps[pi],
-        y = ps[pi + 1];
-
-      let mi = ps[pi + PD];
-
-      let mdx = mps[mi + POX];
-      let mdy = mps[mi + POY];
-
-      let ix = Math.floor(x * this.repeat);
-      let iy = Math.floor(y * this.repeat);
-
-      let mx = (mps[mi] + ix) / this.repeat;
-      let my = (mps[mi + 1] + iy) / this.repeat;
+      const x = ps[pi];
+      const y = ps[pi + 1];
+      const mi = ps[pi + PD];
+      const mdx = mps[mi + POX];
+      const mdy = mps[mi + POY];
+      const ix = Math.floor(x * this.repeat);
+      const iy = Math.floor(y * this.repeat);
+      const mx = (mps[mi] + ix) / this.repeat;
+      const my = (mps[mi + 1] + iy) / this.repeat;
 
       let dx = x - mx;
       let dy = y - my;
@@ -406,8 +392,8 @@ var MaskOptGenerator = class MaskOptGenerator extends MaskGenerator {
         continue;
       }
 
-      let dx = mps[mi + PDX] / mps[mi + POLDX];
-      let dy = mps[mi + PDY] / mps[mi + POLDX];
+      const dx = mps[mi + PDX] / mps[mi + POLDX];
+      const dy = mps[mi + PDY] / mps[mi + POLDX];
 
       if (isNaN(dx) || isNaN(dy)) {
         console.log(mps[mi + POLDX]);
@@ -424,28 +410,29 @@ var MaskOptGenerator = class MaskOptGenerator extends MaskGenerator {
     this.report("relaxing");
     //console.log("warning, default implementation");
 
-    var cf = this.config;
-    var sumtot, sumdx, sumdy, searchrad;
-
-    var plen = this.points.length;
-    var ps = this.points;
-    var searchfac = MASKOPT_FILTERWID;
-    var msize = this.mask_img.width;
-
-    var curgen = this.current_level();
+    const cf = this.config;
+    let sumtot;
+    let sumdx;
+    let sumdy;
+    let searchrad;
+    const plen = this.points.length;
+    const ps = this.points;
+    const searchfac = MASKOPT_FILTERWID;
+    const msize = this.mask_img.width;
+    let curgen = this.current_level();
     curgen = this.hlvl;
 
-    var maxgen = this.max_level();
-    var hist = new Float64Array(255);
+    const maxgen = this.max_level();
+    const hist = new Float64Array(255);
     hist.fill(0, 0, hist.length);
 
     for (var i = 0; i < plen; i += PTOT) {
-      var gen = ps[i + PGEN] / maxgen;
-      var ri = ~~(gen * 255 * 0.999999);
+      const gen = ps[i + PGEN] / maxgen;
+      const ri = ~~(gen * 255 * 0.999999);
       hist[ri]++;
     }
 
-    var sum = 0;
+    let sum = 0;
     for (var i = 0; i < hist.length; i++) {
       sum += hist[i];
       hist[i] = sum;
@@ -457,12 +444,12 @@ var MaskOptGenerator = class MaskOptGenerator extends MaskGenerator {
     window.hist = hist;
 
     function callback(pi: number) {
-      var x2 = ps[pi],
-        y2 = ps[pi + 1],
-        r2 = ps[pi + PR];
-      var gen2 = ps[pi + PGEN];
+      let x2 = ps[pi];
+      let y2 = ps[pi + 1];
+      const r2 = ps[pi + PR];
+      const gen2 = ps[pi + PGEN];
 
-      let searchr2 = r2 * searchfac;
+      const searchr2 = r2 * searchfac;
       //let searchr2 = searchrad;
 
       x2 -= _poffs[j][0];
@@ -472,9 +459,9 @@ var MaskOptGenerator = class MaskOptGenerator extends MaskGenerator {
         return;
       }
 
-      var dx = x - x2,
-        dy = y - y2;
-      var dis = dx * dx + dy * dy;
+      const dx = x - x2;
+      const dy = y - y2;
+      let dis = dx * dx + dy * dy;
 
       if (isNaN(dis)) {
         console.log("dis was NaN!", dx, dy);
@@ -492,7 +479,7 @@ var MaskOptGenerator = class MaskOptGenerator extends MaskGenerator {
 
       dis = dis != 0.0 ? Math.sqrt(dis) : 0.0;
 
-      var w = 1.0 - dis / searchr2;
+      let w = 1.0 - dis / searchr2;
 
       w = Math.pow(w, 8.0);
 
@@ -501,14 +488,14 @@ var MaskOptGenerator = class MaskOptGenerator extends MaskGenerator {
       sumtot += w;
     }
 
-    var totpoint = plen / PTOT;
+    const totpoint = plen / PTOT;
 
     for (var i = 0; i < plen; i += PTOT) {
-      var x = ps[i],
-        y = ps[i + 1],
-        r1 = ps[i + PR];
-      var gen1 = ps[i + PGEN];
-      var hgen1 = ps[i + PD];
+      var x = ps[i];
+      var y = ps[i + 1];
+      var r1 = ps[i + PR];
+      const gen1 = ps[i + PGEN];
+      const hgen1 = ps[i + PD];
 
       if (cf.GEN_MASK) {
         var f1 = ~~((gen1 / maxgen) * 255 * 0.99999);
@@ -525,8 +512,8 @@ var MaskOptGenerator = class MaskOptGenerator extends MaskGenerator {
       }
 
       for (var j = 0; j < _poffs.length; j++) {
-        var x1 = x + _poffs[j][0],
-          y1 = y + _poffs[j][1];
+        const x1 = x + _poffs[j][0];
+        const y1 = y + _poffs[j][1];
 
         this.kdtree.forEachPoint(x1, y1, searchrad, callback, this);
       }
@@ -538,7 +525,7 @@ var MaskOptGenerator = class MaskOptGenerator extends MaskGenerator {
       sumdx /= sumtot;
       sumdy /= sumtot;
 
-      var fac = MASKOPT_SPEED * 0.125; //*r1*Math.sqrt(this.totpoint);
+      const fac = MASKOPT_SPEED * 0.125; //*r1*Math.sqrt(this.totpoint);
 
       if (isNaN(sumdx) || isNaN(sumdy) || isNaN(sumtot)) {
         console.log(sumdx, sumdy, sumtot);
@@ -576,12 +563,12 @@ var MaskOptGenerator = class MaskOptGenerator extends MaskGenerator {
     //  this.assign_mask_pixels(mi);
     //} else {
 
-    var iview = new Int32Array(this.masks[mi].mask.buffer);
+    const iview = new Int32Array(this.masks[mi].mask.buffer);
     iview[0] = 0;
     iview.fill(iview[0], 0, iview.length);
     //console.log("raster!");
 
-    for (var mpi = 0; mpi < this.mpoints.length; mpi += PTOT) {
+    for (let mpi = 0; mpi < this.mpoints.length; mpi += PTOT) {
       this.raster_point(mi, mpi, this.mpoints);
     }
     //}

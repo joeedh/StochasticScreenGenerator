@@ -1,12 +1,12 @@
 import * as util from "./util.js";
 import * as dat1 from "./dat.gui.js";
 import * as vectormath from "./vectormath.js";
-//bind module to global var to get at it in console.
+//bind module to global let to get at it in console.
 //
 //note that require has an api for handling circular
 //module refs, in such cases do not use these vars.
 
-var Class = util.Class;
+const Class = util.Class;
 
 type Gui = dat1.GUIInstance;
 type DrawTransform = (g?: CanvasRenderingContext2D) => void;
@@ -24,14 +24,12 @@ interface UIPointerEvent {
   stopPropagation?: () => void;
 }
 
-var Vector2 = vectormath.Vector2;
-
-var bin_cache: Record<string, number> = {};
+const Vector2 = vectormath.Vector2;
+const bin_cache: Record<string, number> = {};
 window._bin_cache = bin_cache;
 
-var eval2_rets = util.cachering.fromConstructor(Vector2, 32);
-
-let CURVE_VERSION = 0.5;
+const eval2_rets = util.cachering.fromConstructor(Vector2, 32);
+const CURVE_VERSION = 0.5;
 
 /*
     I hate these stupid curve widgets.  This horrible one here works by
@@ -40,20 +38,20 @@ let CURVE_VERSION = 0.5;
   */
 
 function bez3(a: number, b: number, c: number, t: number) {
-  var r1 = a + (b - a) * t;
-  var r2 = b + (c - b) * t;
+  const r1 = a + (b - a) * t;
+  const r2 = b + (c - b) * t;
 
   return r1 + (r2 - r1) * t;
 }
 
 function bez4(a: number, b: number, c: number, d: number, t: number) {
-  var r1 = bez3(a, b, c, t);
-  var r2 = bez3(b, c, d, t);
+  const r1 = bez3(a, b, c, t);
+  const r2 = bez3(b, c, d, t);
 
   return r1 + (r2 - r1) * t;
 }
 
-var binomial = function binomial(n: number, i: number): number {
+const binomial = function binomial(n: number, i: number): number {
   if (i > n) {
     throw new Error("Bad call to binomial(n, i), i was > than n");
   }
@@ -62,24 +60,23 @@ var binomial = function binomial(n: number, i: number): number {
     return 1;
   }
 
-  var key = "" + n + "," + i;
+  const key = "" + n + "," + i;
 
   if (key in bin_cache) return bin_cache[key];
 
-  var ret = binomial(n - 1, i - 1) + binomial(n - 1, i);
+  const ret = binomial(n - 1, i - 1) + binomial(n - 1, i);
   bin_cache[key] = ret;
 
   return ret;
 };
 window.bin = binomial;
 
-var TangentModes = {
+const TangentModes = {
   SMOOTH: 1,
   BREAK: 2,
 };
-
 //when in doubt I prefer to make enums bitmasks
-var CurveTypes = {
+const CurveTypes = {
   BSPLINE: 1,
   CUSTOM: 2,
   GUASSIAN: 4,
@@ -149,7 +146,7 @@ class CurveTypeData {
   }
 
   derivative(s: number): number {
-    let df = 0.0001;
+    const df = 0.0001;
 
     if (s > 1.0 - df * 3) {
       return (this.evaluate(s) - this.evaluate(s - df)) / df;
@@ -161,7 +158,7 @@ class CurveTypeData {
   }
 
   derivative2(s: number): number {
-    let df = 0.0001;
+    const df = 0.0001;
 
     if (s > 1.0 - df * 3) {
       return (this.derivative(s) - this.derivative(s - df)) / df;
@@ -173,21 +170,20 @@ class CurveTypeData {
   }
 
   inverse(y: number): number {
-    let steps = 9;
-    let ds = 1.0 / steps,
-      s = 0.0;
+    const steps = 9;
+    const ds = 1.0 / steps;
+    let s = 0.0;
     let best = undefined;
     let ret = undefined;
 
     for (let i = 0; i < steps; i++, s += ds) {
-      let s1 = s,
-        s2 = s + ds;
-
+      let s1 = s;
+      let s2 = s + ds;
       let mid: number | undefined;
 
       for (let j = 0; j < 11; j++) {
-        let y1 = this.evaluate(s1);
-        let y2 = this.evaluate(s2);
+        const y1 = this.evaluate(s1);
+        const y2 = this.evaluate(s2);
         mid = (s1 + s2) * 0.5;
 
         if (Math.abs(y1 - y) < Math.abs(y2 - y)) {
@@ -197,7 +193,7 @@ class CurveTypeData {
         }
       }
 
-      let ymid = this.evaluate(mid!);
+      const ymid = this.evaluate(mid!);
 
       if (best === undefined || Math.abs(y - ymid) < best) {
         best = Math.abs(y - ymid);
@@ -225,7 +221,7 @@ class CurveTypeData {
   ) {}
 }
 
-var CurveFlags = {
+const CurveFlags = {
   SELECT: 1,
 };
 
@@ -254,7 +250,7 @@ class CurvePoint extends Vector2 {
   }
 
   copy() {
-    var ret = new CurvePoint(this);
+    const ret = new CurvePoint(this);
 
     ret.tangent = this.tangent;
     ret.rco.load(ret);
@@ -274,7 +270,7 @@ class CurvePoint extends Vector2 {
   }
 
   static fromJSON(obj: any) {
-    var ret = new CurvePoint(obj);
+    const ret = new CurvePoint(obj);
 
     ret.eid = obj.eid;
     ret.flag = obj.flag;
@@ -285,8 +281,8 @@ class CurvePoint extends Vector2 {
   }
 
   basis(t: number, kprev: number, knext: number, is_end: number, totp: number, pi: number) {
-    var wid = (knext - kprev) * 0.5;
-    var k = this.rco[0];
+    const wid = (knext - kprev) * 0.5;
+    const k = this.rco[0];
 
     this.deg = 3;
 
@@ -304,7 +300,7 @@ class CurvePoint extends Vector2 {
       //return 0;
     }
 
-    var w: number;
+    let w: number;
     if (t > k) {
       w = 1.0 + (k - t) / (knext - k + 0.00001);
       w = 2.0 - w;
@@ -314,11 +310,11 @@ class CurvePoint extends Vector2 {
     w *= 0.5;
 
     w = (t - kprev) / (knext - kprev);
-    var n = totp;
-    var v = pi;
+    const n = totp;
+    const v = pi;
 
     w = Math.min(Math.max(w, 0.0), 1.0);
-    var bernstein = binomial(n, v) * Math.pow(w, v) * Math.pow(1.0 - w, n - v);
+    const bernstein = binomial(n, v) * Math.pow(w, v) * Math.pow(1.0 - w, n - v);
     return bernstein;
 
     if (w == 0) return 0;
@@ -387,14 +383,14 @@ class BSplineCurve extends CurveTypeData {
   }
 
   remove(p: CurvePoint) {
-    let ret = this.points.remove(p);
+    const ret = this.points.remove(p);
     this.length = this.points.length;
 
     return ret;
   }
 
   add(x: number, y: number) {
-    var p = new CurvePoint();
+    const p = new CurvePoint();
     this.recalc = 1;
 
     p.eid = this.eidgen.next();
@@ -416,7 +412,7 @@ class BSplineCurve extends CurveTypeData {
   update() {
     this.recalc = 1;
 
-    for (var i = 0; i < this.points.length; i++) {
+    for (let i = 0; i < this.points.length; i++) {
       this.points[i].rco.load(this.points[i]);
     }
 
@@ -426,48 +422,47 @@ class BSplineCurve extends CurveTypeData {
 
     this._ps = [];
     if (this.points.length < 2) return;
-    var a = this.points[0][0],
-      b = this.points[this.points.length - 1][0];
+    const a = this.points[0][0];
+    const b = this.points[this.points.length - 1][0];
 
-    for (var i = 0; i < this.points.length - 1; i++) {
+    for (let i = 0; i < this.points.length - 1; i++) {
       this._ps.push(this.points[i]);
     }
 
     if (this.points.length < 3) return;
 
-    var l1 = this.points[this.points.length - 1];
-    var l2 = this.points[this.points.length - 2];
-
-    var p = l1.copy();
+    const l1 = this.points[this.points.length - 1];
+    const l2 = this.points[this.points.length - 2];
+    let p = l1.copy();
     p.rco[0] = l1.rco[0] - 0.00004;
     p.rco[1] = l2.rco[1] + ((l1.rco[1] - l2.rco[1]) * 1.0) / 3.0;
     //this._ps.push(p);
 
-    var p = l1.copy();
+    p = l1.copy();
     p.rco[0] = l1.rco[0] - 0.00003;
     p.rco[1] = l2.rco[1] + ((l1.rco[1] - l2.rco[1]) * 1.0) / 3.0;
     //this._ps.push(p);
 
-    var p = l1.copy();
+    p = l1.copy();
     p.rco[0] = l1.rco[0] - 0.00001;
     p.rco[1] = l2.rco[1] + ((l1.rco[1] - l2.rco[1]) * 1.0) / 3.0;
     this._ps.push(p);
 
-    var p = l1.copy();
+    p = l1.copy();
     p.rco[0] = l1.rco[0] - 0.00001;
     p.rco[1] = l2.rco[1] + ((l1.rco[1] - l2.rco[1]) * 2.0) / 3.0;
     this._ps.push(p);
 
     this._ps.push(l1);
 
-    for (var i = 0; i < this._ps.length; i++) {
+    for (let i = 0; i < this._ps.length; i++) {
       this._ps[i].rco.load(this._ps[i]);
     }
 
-    for (var i = 0; i < this.points.length; i++) {
-      var p = this.points[i];
-      var x = p[0],
-        y = p[1]; //this.evaluate(x);
+    for (let i = 0; i < this.points.length; i++) {
+      const p = this.points[i];
+      const x = p[0];
+      const y = p[1]; //this.evaluate(x);
 
       p.sco[0] = x;
       p.sco[1] = y;
@@ -476,9 +471,8 @@ class BSplineCurve extends CurveTypeData {
 
   toJSON() {
     let ret = super.toJSON();
-
-    var ps = [];
-    for (var i = 0; i < this.points.length; i++) {
+    const ps = [];
+    for (let i = 0; i < this.points.length; i++) {
       ps.push(this.points[i].toJSON());
     }
 
@@ -505,7 +499,7 @@ class BSplineCurve extends CurveTypeData {
 
     if (obj.deg != undefined) this.deg = obj.deg;
 
-    for (var i = 0; i < obj.points.length; i++) {
+    for (let i = 0; i < obj.points.length; i++) {
       this.points.push(CurvePoint.fromJSON(obj.points[i]));
     }
 
@@ -521,11 +515,9 @@ class BSplineCurve extends CurveTypeData {
     i = Math.min(Math.max(i, 0), this._ps.length - 1);
     t = Math.min(Math.max(t, 0.0), 1.0) * 0.999999999;
 
-    var table = this.basis_tables[i];
-
-    var s = t * (table.length / 4) * 0.99999;
-
-    var j = ~~s;
+    const table = this.basis_tables[i];
+    let s = t * (table.length / 4) * 0.99999;
+    let j = ~~s;
     s -= j;
 
     j *= 4;
@@ -554,26 +546,24 @@ class BSplineCurve extends CurveTypeData {
     steps = steps == undefined ? 240 : steps;
 
     this.hermite = new Array(steps);
-    var table = this.hermite;
+    const table = this.hermite;
+    const eps = 0.00001;
+    const dt = (1.0 - eps * 8) / (steps - 1);
+    let t = eps * 4;
+    let lastdv1 = 0;
+    let lastf3 = 0;
 
-    var eps = 0.00001;
-    var dt = (1.0 - eps * 8) / (steps - 1);
-    var t = eps * 4;
-    var lastdv1 = 0;
-    var lastf3 = 0;
-
-    for (var j = 0; j < steps; j++, t += dt) {
-      var f1 = this._evaluate(t - eps * 2);
-      var f2 = this._evaluate(t - eps);
-      var f3 = this._evaluate(t);
-      var f4 = this._evaluate(t + eps);
-      var f5 = this._evaluate(t + eps * 2);
-
-      var dv1 = (f4 - f2) / (eps * 2);
+    for (let j = 0; j < steps; j++, t += dt) {
+      const f1 = this._evaluate(t - eps * 2);
+      const f2 = this._evaluate(t - eps);
+      const f3 = this._evaluate(t);
+      const f4 = this._evaluate(t + eps);
+      const f5 = this._evaluate(t + eps * 2);
+      let dv1 = (f4 - f2) / (eps * 2);
       dv1 /= steps;
 
       if (j > 0) {
-        var j2 = j - 1;
+        const j2 = j - 1;
 
         table[j2 * 4] = lastf3;
         table[j2 * 4 + 1] = lastf3 + lastdv1 / 3.0;
@@ -590,31 +580,29 @@ class BSplineCurve extends CurveTypeData {
     console.log("building basis functions");
     this.recalc = 0;
 
-    var steps = this.fastmode ? 64 : 128;
+    const steps = this.fastmode ? 64 : 128;
 
     this.basis_tables = new Array(this._ps.length);
 
-    for (var i = 0; i < this._ps.length; i++) {
-      var table = (this.basis_tables[i] = new Array((steps - 1) * 4));
+    for (let i = 0; i < this._ps.length; i++) {
+      const table = (this.basis_tables[i] = new Array((steps - 1) * 4));
+      const eps = 0.00001;
+      const dt = (1.0 - eps * 8) / (steps - 1);
+      let t = eps * 4;
+      let lastdv1 = 0;
+      let lastf3 = 0;
 
-      var eps = 0.00001;
-      var dt = (1.0 - eps * 8) / (steps - 1);
-      var t = eps * 4;
-      var lastdv1 = 0;
-      var lastf3 = 0;
-
-      for (var j = 0; j < steps; j++, t += dt) {
-        var f1 = this._basis(t - eps * 2, i);
-        var f2 = this._basis(t - eps, i);
-        var f3 = this._basis(t, i);
-        var f4 = this._basis(t + eps, i);
-        var f5 = this._basis(t + eps * 2, i);
-
-        var dv1 = (f4 - f2) / (eps * 2);
+      for (let j = 0; j < steps; j++, t += dt) {
+        const f1 = this._basis(t - eps * 2, i);
+        const f2 = this._basis(t - eps, i);
+        const f3 = this._basis(t, i);
+        const f4 = this._basis(t + eps, i);
+        const f5 = this._basis(t + eps * 2, i);
+        let dv1 = (f4 - f2) / (eps * 2);
         dv1 /= steps;
 
         if (j > 0) {
-          var j2 = j - 1;
+          const j2 = j - 1;
 
           table[j2 * 4] = lastf3;
           table[j2 * 4 + 1] = lastf3 + lastdv1 / 3.0;
@@ -631,27 +619,26 @@ class BSplineCurve extends CurveTypeData {
   }
 
   _basis(t: number, i: number) {
-    var len = this._ps.length;
-    var ps = this._ps;
+    const len = this._ps.length;
+    const ps = this._ps;
 
     function safe_inv(n: number) {
       return n == 0 ? 0 : 1.0 / n;
     }
 
     function bas(s: number, i: number, n: number): number {
-      var kp = Math.min(Math.max(i - 1, 0), len - 1);
-      var kn = Math.min(Math.max(i + 1, 0), len - 1);
-      var knn = Math.min(Math.max(i + n, 0), len - 1);
-      var knn1 = Math.min(Math.max(i + n + 1, 0), len - 1);
-      var ki = Math.min(Math.max(i, 0), len - 1);
+      const kp = Math.min(Math.max(i - 1, 0), len - 1);
+      const kn = Math.min(Math.max(i + 1, 0), len - 1);
+      const knn = Math.min(Math.max(i + n, 0), len - 1);
+      const knn1 = Math.min(Math.max(i + n + 1, 0), len - 1);
+      const ki = Math.min(Math.max(i, 0), len - 1);
 
       if (n == 0) {
         return s >= ps[ki].rco[0] && s < ps[kn].rco[0] ? 1 : 0;
       } else {
-        var a = (s - ps[ki].rco[0]) * safe_inv(ps[knn].rco[0] - ps[ki].rco[0] + 0.0001);
-        var b = (ps[knn1].rco[0] - s) * safe_inv(ps[knn1].rco[0] - ps[kn].rco[0] + 0.0001);
-
-        var ret = a * bas(s, i, n - 1) + b * bas(s, i + 1, n - 1);
+        const a = (s - ps[ki].rco[0]) * safe_inv(ps[knn].rco[0] - ps[ki].rco[0] + 0.0001);
+        const b = (ps[knn1].rco[0] - s) * safe_inv(ps[knn1].rco[0] - ps[kn].rco[0] + 0.0001);
+        const ret = a * bas(s, i, n - 1) + b * bas(s, i + 1, n - 1);
 
         /*
           if (isNaN(ret)) {
@@ -667,19 +654,18 @@ class BSplineCurve extends CurveTypeData {
       }
     }
 
-    var p = this._ps[i].rco,
-      nk,
-      pk;
-    var deg = this.deg;
-
-    var b = bas(t, i - deg, deg);
+    const p = this._ps[i].rco;
+    let nk;
+    let pk;
+    const deg = this.deg;
+    const b = bas(t, i - deg, deg);
 
     return b;
   }
 
   evaluate(t: number): number {
-    var a = this.points[0].rco,
-      b = this.points[this.points.length - 1].rco;
+    const a = this.points[0].rco;
+    const b = this.points[this.points.length - 1].rco;
 
     if (t < a[0]) return a[1];
     if (t > b[0]) return b[1];
@@ -695,10 +681,9 @@ class BSplineCurve extends CurveTypeData {
 
     t *= 0.999999;
 
-    var table = this.hermite;
-    var s = t * (table.length / 4);
-
-    var i = Math.floor(s);
+    const table = this.hermite;
+    let s = t * (table.length / 4);
+    let i = Math.floor(s);
     s -= i;
 
     i *= 4;
@@ -707,24 +692,23 @@ class BSplineCurve extends CurveTypeData {
   }
 
   _evaluate(t: number) {
-    var start_t = t;
+    const start_t = t;
 
     if (this.points.length > 1) {
-      var a = this.points[0],
-        b = this.points[this.points.length - 1];
+      const a = this.points[0];
+      const b = this.points[this.points.length - 1];
 
       if (t < a[0]) return a[1];
       if (t >= b[0]) return b[1];
     }
 
-    for (var i = 0; i < 35; i++) {
-      var df = 0.0001;
-      var ret1 = this._evaluate2(t < 0.5 ? t : t - df);
-      var ret2 = this._evaluate2(t < 0.5 ? t + df : t);
-
-      var f1 = Math.abs(ret1[0] - start_t);
-      var f2 = Math.abs(ret2[0] - start_t);
-      var g = (f2 - f1) / df;
+    for (let i = 0; i < 35; i++) {
+      const df = 0.0001;
+      const ret1 = this._evaluate2(t < 0.5 ? t : t - df);
+      const ret2 = this._evaluate2(t < 0.5 ? t + df : t);
+      const f1 = Math.abs(ret1[0] - start_t);
+      const f2 = Math.abs(ret2[0] - start_t);
+      const g = (f2 - f1) / df;
 
       if (f1 == f2) break;
 
@@ -732,7 +716,7 @@ class BSplineCurve extends CurveTypeData {
 
       if (f1 == 0.0 || g == 0.0) return this._evaluate2(t)[1];
 
-      var fac = -(f1 / g) * 0.5;
+      let fac = -(f1 / g) * 0.5;
       if (fac == 0.0) {
         fac = 0.01;
       } else if (Math.abs(fac) > 0.1) {
@@ -740,7 +724,7 @@ class BSplineCurve extends CurveTypeData {
       }
 
       t += fac;
-      var eps = 0.00001;
+      const eps = 0.00001;
       t = Math.min(Math.max(t, eps), 1.0 - eps);
     }
 
@@ -748,17 +732,17 @@ class BSplineCurve extends CurveTypeData {
   }
 
   _evaluate2(t: number) {
-    var ret = eval2_rets.next();
+    const ret = eval2_rets.next();
 
     t *= 0.9999999;
 
-    var totbasis = 0;
-    var sumx = 0;
-    var sumy = 0;
+    let totbasis = 0;
+    let sumx = 0;
+    let sumy = 0;
 
-    for (var i = 0; i < this._ps.length; i++) {
-      var p = this._ps[i].rco;
-      var b = this.basis(t, i);
+    for (let i = 0; i < this._ps.length; i++) {
+      const p = this._ps[i].rco;
+      const b = this.basis(t, i);
 
       sumx += b * p[0];
       sumy += b * p[1];
@@ -861,7 +845,7 @@ class BSplineCurve extends CurveTypeData {
     canvas.addEventListener("mouseup", this.on_mouseup);
     canvas.addEventListener("keydown", this.on_keydown);
 
-    var button = document.createElement("button");
+    const button = document.createElement("button");
 
     button.innerHTML = "Delete Point";
 
@@ -871,8 +855,8 @@ class BSplineCurve extends CurveTypeData {
     button.addEventListener("click", (e) => {
       console.log("delete point");
 
-      for (var i = 0; i < this.points.length; i++) {
-        var p = this.points[i];
+      for (let i = 0; i < this.points.length; i++) {
+        const p = this.points[i];
 
         if (p.flag & CurveFlags.SELECT) {
           this.points.remove(p);
@@ -892,7 +876,7 @@ class BSplineCurve extends CurveTypeData {
 
   killGUI(dom: HTMLElement, gui: UI, canvas: HTMLCanvasElement, g: CanvasRenderingContext2D) {
     if (this.uidata !== undefined) {
-      let ud = this.uidata;
+      const ud = this.uidata;
       this.uidata = undefined;
 
       ud.button?.remove();
@@ -916,7 +900,7 @@ class BSplineCurve extends CurveTypeData {
   start_transform() {
     this.uidata!.transpoints = [];
 
-    for (let p of this.points) {
+    for (const p of this.points) {
       if (p.flag & CurveFlags.SELECT) {
         this.uidata!.transpoints.push(p);
         p.startco.load(p);
@@ -935,14 +919,14 @@ class BSplineCurve extends CurveTypeData {
     this.uidata.start_mpos.load(this.transform_mpos(e.x, e.y));
     this.fastmode = true;
 
-    var mpos = this.transform_mpos(e.x, e.y);
-    var x = mpos[0],
-      y = mpos[1];
+    const mpos = this.transform_mpos(e.x, e.y);
+    const x = mpos[0];
+    const y = mpos[1];
     this.do_highlight(x, y);
 
     if (this.points.highlight != undefined) {
       if (!e.shiftKey) {
-        for (var i = 0; i < this.points.length; i++) {
+        for (let i = 0; i < this.points.length; i++) {
           this.points[i].flag &= ~CurveFlags.SELECT;
         }
 
@@ -958,7 +942,7 @@ class BSplineCurve extends CurveTypeData {
       this.redraw();
       return;
     } else if (!e.isTouch) {
-      var p = this.add(this.uidata.start_mpos[0], this.uidata.start_mpos[1]);
+      const p = this.add(this.uidata.start_mpos[0], this.uidata.start_mpos[1]);
       this.points.highlight = p;
 
       this.update();
@@ -977,17 +961,17 @@ class BSplineCurve extends CurveTypeData {
       throw new Error("unreachable code");
     }
 
-    var trans = this.uidata.draw_trans;
-    var mindis = 1e17,
-      minp = undefined;
-    var limit = 19 / trans[0],
-      limitsqr = limit * limit;
+    const trans = this.uidata.draw_trans;
+    let mindis = 1e17;
+    let minp = undefined;
+    const limit = 19 / trans[0];
+    const limitsqr = limit * limit;
 
-    for (var i = 0; i < this.points.length; i++) {
-      var p = this.points[i];
-      var dx = x - p.sco[0],
-        dy = y - p.sco[1],
-        dis = dx * dx + dy * dy;
+    for (let i = 0; i < this.points.length; i++) {
+      const p = this.points[i];
+      const dx = x - p.sco[0];
+      const dy = y - p.sco[1];
+      const dis = dx * dx + dy * dy;
 
       if (dis < mindis && dis < limitsqr) {
         mindis = dis;
@@ -1003,11 +987,11 @@ class BSplineCurve extends CurveTypeData {
   }
 
   do_transform(x: number, y: number) {
-    var off = new Vector2([x, y]).sub(this.uidata!.start_mpos);
+    const off = new Vector2([x, y]).sub(this.uidata!.start_mpos);
     this.points.recalc = 1;
 
-    for (var i = 0; i < this.uidata!.transpoints.length; i++) {
-      var p = this.uidata!.transpoints[i];
+    for (let i = 0; i < this.uidata!.transpoints.length; i++) {
+      const p = this.uidata!.transpoints[i];
       p.load(p.startco).add(off);
 
       p[0] = Math.min(Math.max(p[0], 0), 1);
@@ -1019,12 +1003,12 @@ class BSplineCurve extends CurveTypeData {
   }
 
   transform_mpos(x: number, y: number) {
-    var r = this.uidata!.canvas.getClientRects()[0];
+    const r = this.uidata!.canvas.getClientRects()[0];
 
     x -= r.left;
     y -= r.top;
 
-    var trans = this.uidata!.draw_trans;
+    const trans = this.uidata!.draw_trans;
 
     x = x / trans[0] - trans[1][0];
     y = -y / trans[0] - trans[1][1];
@@ -1039,9 +1023,9 @@ class BSplineCurve extends CurveTypeData {
       e.preventDefault?.();
     }
 
-    var mpos = this.transform_mpos(e.x, e.y);
-    var x = mpos[0],
-      y = mpos[1];
+    const mpos = this.transform_mpos(e.x, e.y);
+    const x = mpos[0];
+    const y = mpos[1];
 
     if (this.uidata?.transforming) {
       this.do_transform(x, y);
@@ -1102,31 +1086,31 @@ class BSplineCurve extends CurveTypeData {
     this.uidata.g = g;
     this.uidata.draw_trans = draw_trans;
 
-    let sz = draw_trans[0],
-      pan = draw_trans[1];
+    const sz = draw_trans[0];
+    const pan = draw_trans[1];
     g.lineWidth *= 3.0;
 
-    for (var ssi = 0; ssi < 2; ssi++) {
+    for (let ssi = 0; ssi < 2; ssi++) {
       /* //uncomment to draw basis functions
-      for (var si = 0; si < this.points.length; si++) {
+      for (let si = 0; si < this.points.length; si++) {
         g.beginPath();
 
-        var f = 0;
-        for (var i = 0; i < steps; i++, f += df) {
-          var totbasis = 0;
+        let f = 0;
+        for (let i = 0; i < steps; i++, f += df) {
+          let totbasis = 0;
 
-          for (var j = 0; j < this.points.length; j++) {
+          for (let j = 0; j < this.points.length; j++) {
             totbasis += this.basis(f, j);
           }
 
-          var val = this.basis(f, si);
+          let val = this.basis(f, si);
 
           if (ssi) val /= totbasis == 0 ? 1 : totbasis;
 
           (i == 0 ? g.moveTo : g.lineTo).call(g, f, ssi ? val : val * 0.5, w, w);
         }
 
-        var color,
+        let color,
           alpha = this.points[si] === this.points.highlight ? 1.0 : 0.7;
 
         if (ssi) {
@@ -1141,9 +1125,9 @@ class BSplineCurve extends CurveTypeData {
 
     g.lineWidth /= 3.0;
 
-    let w = 0.03;
+    const w = 0.03;
 
-    for (let p of this.points) {
+    for (const p of this.points) {
       g.beginPath();
 
       if (p === this.points.highlight) {
@@ -1175,7 +1159,7 @@ class CustomCurve extends CurveTypeData {
   }
 
   toJSON() {
-    let ret = super.toJSON();
+    const ret = super.toJSON();
 
     return Object.assign(ret, {
       equation: this.equation,
@@ -1211,7 +1195,7 @@ class CustomCurve extends CurveTypeData {
       draw_trans: draw_transform,
     };
 
-    let text = document.createElement("input");
+    const text = document.createElement("input");
     text.type = "text";
     text.value = this.equation;
 
@@ -1236,32 +1220,32 @@ class CustomCurve extends CurveTypeData {
   }
 
   evaluate(s: number): number {
-    let sin = Math.sin,
-      cos = Math.cos,
-      pi = Math.PI,
-      PI = Math.PI,
-      e = Math.E,
-      E = Math.E,
-      tan = Math.tan,
-      abs = Math.abs,
-      floor = Math.floor,
-      ceil = Math.ceil,
-      acos = Math.acos,
-      asin = Math.asin,
-      atan = Math.atan,
-      cosh = Math.cos,
-      sinh = Math.sinh,
-      log = Math.log,
-      pow = Math.pow,
-      exp = Math.exp,
-      sqrt = Math.sqrt,
-      cbrt = Math.cbrt,
-      min = Math.min,
-      max = Math.max;
+    const sin = Math.sin;
+    const cos = Math.cos;
+    const pi = Math.PI;
+    const PI = Math.PI;
+    const e = Math.E;
+    const E = Math.E;
+    const tan = Math.tan;
+    const abs = Math.abs;
+    const floor = Math.floor;
+    const ceil = Math.ceil;
+    const acos = Math.acos;
+    const asin = Math.asin;
+    const atan = Math.atan;
+    const cosh = Math.cos;
+    const sinh = Math.sinh;
+    const log = Math.log;
+    const pow = Math.pow;
+    const exp = Math.exp;
+    const sqrt = Math.sqrt;
+    const cbrt = Math.cbrt;
+    const min = Math.min;
+    const max = Math.max;
 
     try {
-      let x = s;
-      let ret = eval(this.equation);
+      const x = s;
+      const ret = eval(this.equation);
 
       this._haserror = false;
 
@@ -1274,7 +1258,7 @@ class CustomCurve extends CurveTypeData {
   }
 
   derivative(s: number): number {
-    let df = 0.0001;
+    const df = 0.0001;
 
     if (s > 1.0 - df * 3) {
       return (this.evaluate(s) - this.evaluate(s - df)) / df;
@@ -1286,7 +1270,7 @@ class CustomCurve extends CurveTypeData {
   }
 
   derivative2(s: number): number {
-    let df = 0.0001;
+    const df = 0.0001;
 
     if (s > 1.0 - df * 3) {
       return (this.derivative(s) - this.derivative(s - df)) / df;
@@ -1298,21 +1282,20 @@ class CustomCurve extends CurveTypeData {
   }
 
   inverse(y: number): number {
-    let steps = 9;
-    let ds = 1.0 / steps,
-      s = 0.0;
+    const steps = 9;
+    const ds = 1.0 / steps;
+    let s = 0.0;
     let best = undefined;
     let ret = undefined;
 
     for (let i = 0; i < steps; i++, s += ds) {
-      let s1 = s,
-        s2 = s + ds;
-
+      let s1 = s;
+      let s2 = s + ds;
       let mid = 0;
 
       for (let j = 0; j < 11; j++) {
-        let y1 = this.evaluate(s1);
-        let y2 = this.evaluate(s2);
+        const y1 = this.evaluate(s1);
+        const y2 = this.evaluate(s2);
         mid = (s1 + s2) * 0.5;
 
         if (Math.abs(y1 - y) < Math.abs(y2 - y)) {
@@ -1322,7 +1305,7 @@ class CustomCurve extends CurveTypeData {
         }
       }
 
-      let ymid = this.evaluate(mid);
+      const ymid = this.evaluate(mid);
 
       if (best === undefined || Math.abs(y - ymid) < best) {
         best = Math.abs(y - ymid);
@@ -1387,7 +1370,7 @@ class GuassianCurve extends CurveTypeData {
   }
 
   toJSON() {
-    let ret = super.toJSON();
+    const ret = super.toJSON();
 
     return Object.assign(ret, {
       height: this.height,
@@ -1435,7 +1418,7 @@ class GuassianCurve extends CurveTypeData {
       false,
       false,
       (val: number) => {
-        (this.height = val), this.update(), this.redraw();
+        ((this.height = val), this.update(), this.redraw());
       }
     );
     this.uidata.oslider = gui.slider(
@@ -1448,7 +1431,7 @@ class GuassianCurve extends CurveTypeData {
       false,
       false,
       (val: number) => {
-        (this.offset = val), this.update(), this.redraw();
+        ((this.offset = val), this.update(), this.redraw());
       }
     );
     this.uidata.dslider = gui.slider(
@@ -1461,7 +1444,7 @@ class GuassianCurve extends CurveTypeData {
       false,
       false,
       (val: number) => {
-        (this.deviation = val), this.update(), this.redraw();
+        ((this.deviation = val), this.update(), this.redraw());
       }
     );
   }
@@ -1477,14 +1460,14 @@ class GuassianCurve extends CurveTypeData {
   }
 
   evaluate(s: number): number {
-    let r =
+    const r =
       this.height *
       Math.exp(-((s - this.offset) * (s - this.offset)) / (2 * this.deviation * this.deviation));
     return r;
   }
 
   derivative(s: number): number {
-    let df = 0.0001;
+    const df = 0.0001;
 
     if (s > 1.0 - df * 3) {
       return (this.evaluate(s) - this.evaluate(s - df)) / df;
@@ -1496,7 +1479,7 @@ class GuassianCurve extends CurveTypeData {
   }
 
   derivative2(s: number): number {
-    let df = 0.0001;
+    const df = 0.0001;
 
     if (s > 1.0 - df * 3) {
       return (this.derivative(s) - this.derivative(s - df)) / df;
@@ -1508,21 +1491,20 @@ class GuassianCurve extends CurveTypeData {
   }
 
   inverse(y: number): number {
-    let steps = 9;
-    let ds = 1.0 / steps,
-      s = 0.0;
+    const steps = 9;
+    const ds = 1.0 / steps;
+    let s = 0.0;
     let best = undefined;
     let ret = undefined;
 
     for (let i = 0; i < steps; i++, s += ds) {
-      let s1 = s,
-        s2 = s + ds;
-
+      let s1 = s;
+      let s2 = s + ds;
       let mid = 0;
 
       for (let j = 0; j < 11; j++) {
-        let y1 = this.evaluate(s1);
-        let y2 = this.evaluate(s2);
+        const y1 = this.evaluate(s1);
+        const y2 = this.evaluate(s2);
         mid = (s1 + s2) * 0.5;
 
         if (Math.abs(y1 - y) < Math.abs(y2 - y)) {
@@ -1532,7 +1514,7 @@ class GuassianCurve extends CurveTypeData {
         }
       }
 
-      let ymid = this.evaluate(mid);
+      const ymid = this.evaluate(mid);
 
       if (best === undefined || Math.abs(y - ymid) < best) {
         best = Math.abs(y - ymid);
@@ -1553,7 +1535,7 @@ class GuassianCurve extends CurveTypeData {
 
   update() {}
 }
-var CurveConstructors = {
+const CurveConstructors = {
   [CurveTypes.BSPLINE]: BSplineCurve,
   [CurveTypes.CUSTOM]: CustomCurve,
   [CurveTypes.GUASSIAN]: GuassianCurve,
@@ -1582,8 +1564,8 @@ class Curve {
       throw new Error("setting_id cannot be undefined");
     }
 
-    for (let k in CurveConstructors) {
-      let gen = new CurveConstructors[k]();
+    for (const k in CurveConstructors) {
+      const gen = new CurveConstructors[k]();
 
       this.generators.push(gen);
     }
@@ -1605,7 +1587,7 @@ class Curve {
     this is necessary for redrawing and auto saving.
     */
   setRedrawHook(cb: () => void) {
-    for (let gen of this.generators) {
+    for (const gen of this.generators) {
       gen.setRedrawHook(cb);
     }
 
@@ -1621,7 +1603,7 @@ class Curve {
   setSaveHook(cb: () => void) {
     this._save_hook = cb;
 
-    for (let gen of this.generators) {
+    for (const gen of this.generators) {
       gen.setSaveHook(cb);
     }
 
@@ -1635,13 +1617,13 @@ class Curve {
   set fastmode(val) {
     this._fastmode = val;
 
-    for (let gen of this.generators) {
+    for (const gen of this.generators) {
       gen.fastmode = val;
     }
   }
 
   toJSON() {
-    let ret = {
+    const ret = {
       is_new_curve: true,
       setting_id: this.setting_id,
       generators: [] as any[],
@@ -1649,7 +1631,7 @@ class Curve {
       active_generator: this.generators.indexOf(this.generators.active!),
     };
 
-    for (let gen of this.generators) {
+    for (const gen of this.generators) {
       ret.generators.push(gen.toJSON());
     }
 
@@ -1657,7 +1639,7 @@ class Curve {
   }
 
   getGenerator(type: number) {
-    for (let gen of this.generators) {
+    for (const gen of this.generators) {
       if (gen.type === type) {
         return gen;
       }
@@ -1667,15 +1649,15 @@ class Curve {
   }
 
   switchGenerator(type: number) {
-    let gen = this.getGenerator(type);
+    const gen = this.getGenerator(type);
 
     if (gen !== this.generators.active) {
-      let old = this.generators.active;
+      const old = this.generators.active;
 
       this.generators.active = gen;
 
       if (old && this.uidata) {
-        let ud = this.uidata;
+        const ud = this.uidata;
         old.killGUI(ud.dom, ud.gui, ud.canvas, ud.g);
       }
 
@@ -1685,7 +1667,7 @@ class Curve {
       gen.onActive(this);
 
       if (this.uidata !== undefined) {
-        let ud = this.uidata;
+        const ud = this.uidata;
         gen.makeGUI(ud.dom, ud.gui, ud.canvas, ud.g, ud.draw_trans);
       }
     }
@@ -1695,11 +1677,11 @@ class Curve {
 
   destroy() {
     if (this.uidata !== undefined) {
-      let ud = this.uidata;
+      const ud = this.uidata;
 
       this.killGUI(ud.dom, ud.gui, ud.canvas, ud.g);
 
-      for (let gen of this.generators) {
+      for (const gen of this.generators) {
         gen.destroy();
       }
     }
@@ -1718,15 +1700,15 @@ class Curve {
 
   loadJSON(obj: any) {
     if (obj.is_new_curve === undefined) {
-      let hasGUI = this.uidata !== undefined;
-      let olduidata = this.uidata;
+      const hasGUI = this.uidata !== undefined;
+      const olduidata = this.uidata;
 
       if (hasGUI && olduidata) {
-        let ud = olduidata;
+        const ud = olduidata;
         this.killGUI(ud.dom, ud.gui, ud.canvas, ud.g);
       }
 
-      let gen = this.switchGenerator(CurveTypes.BSPLINE);
+      const gen = this.switchGenerator(CurveTypes.BSPLINE);
 
       this.generators.active = gen;
 
@@ -1736,7 +1718,7 @@ class Curve {
       gen.loadJSON(obj);
 
       if (hasGUI && olduidata) {
-        let ud = olduidata;
+        const ud = olduidata;
         this.makeGUI(ud.dom, ud.gui, ud.canvas, ud.g, ud.draw_trans);
       }
 
@@ -1746,11 +1728,11 @@ class Curve {
       return this;
     }
 
-    let hasGUI = this.uidata !== undefined;
-    let olduidata = this.uidata;
+    const hasGUI = this.uidata !== undefined;
+    const olduidata = this.uidata;
 
     if (hasGUI && olduidata) {
-      let ud = olduidata;
+      const ud = olduidata;
       this.killGUI(ud.dom, ud.gui, ud.canvas, ud.g);
     }
 
@@ -1761,7 +1743,7 @@ class Curve {
       this.setting_id = obj.setting_id;
     }
 
-    for (let gen of obj.generators) {
+    for (const gen of obj.generators) {
       if (!(gen.type in CurveConstructors)) {
         throw new Error("Bad generator type " + gen.type);
         //console.warn("Bad generator type", gen.type, gen);
@@ -1774,7 +1756,7 @@ class Curve {
     this.generators.active = this.generators[obj.active_generator];
 
     if (hasGUI && olduidata) {
-      let ud = olduidata;
+      const ud = olduidata;
       this.makeGUI(ud.dom, ud.gui, ud.canvas, ud.g, ud.draw_trans);
     }
 
@@ -1833,9 +1815,9 @@ class Curve {
       this.generators.active.killGUI(dom, gui, canvas, g);
     }
 
-    let uinames = {} as Record<string, number>;
+    const uinames = {} as Record<string, number>;
     for (let k in CurveTypes) {
-      let v = CurveTypes[k as keyof typeof CurveTypes];
+      const v = CurveTypes[k as keyof typeof CurveTypes];
 
       k = k[0].toUpperCase() + k.slice(1, k.length).toLowerCase();
       k = k.replace(/_/g, " ");
@@ -1868,7 +1850,7 @@ class Curve {
   killGUI(dom: HTMLElement, gui: UI, canvas: HTMLCanvasElement, g: CanvasRenderingContext2D) {
     this.uidata?.listenum?.remove();
 
-    for (let gen of this.generators) {
+    for (const gen of this.generators) {
       this.generators.active.killGUI(dom, gui, canvas, g);
     }
 
@@ -1890,13 +1872,13 @@ class Curve {
     this.uidata.g = g;
     this.uidata.draw_trans = draw_transform;
 
-    var w = canvas.width,
-      h = canvas.height;
+    let w = canvas.width;
+    const h = canvas.height;
 
     g.save();
 
-    let sz = draw_transform[0],
-      pan = draw_transform[1];
+    const sz = draw_transform[0];
+    const pan = draw_transform[1];
 
     g.beginPath();
     g.moveTo(-1, 0);
@@ -1914,16 +1896,16 @@ class Curve {
     //g.fillStyle = "rgb(50, 50, 50)";
     //g.fill();
 
-    var f = 0,
-      steps = 64;
-    var df = 1 / (steps - 1);
-    var w = 6.0 / sz;
+    let f = 0;
+    const steps = 64;
+    const df = 1 / (steps - 1);
+    w = 6.0 / sz;
 
-    let curve = this.generators.active;
+    const curve = this.generators.active;
 
     g.beginPath();
-    for (var i = 0; i < steps; i++, f += df) {
-      var val = curve.evaluate(f);
+    for (let i = 0; i < steps; i++, f += df) {
+      const val = curve.evaluate(f);
 
       (i == 0 ? g.moveTo : g.lineTo).call(g, f, val);
     }
@@ -1935,8 +1917,8 @@ class Curve {
       g.beginPath();
       f = 0.0;
 
-      for (var i = 0; i < steps; i++, f += df) {
-        var val = this.overlay_curvefunc(f);
+      for (let i = 0; i < steps; i++, f += df) {
+        const val = this.overlay_curvefunc(f);
 
         (i == 0 ? g.moveTo : g.lineTo).call(g, f, val);
       }
@@ -2022,10 +2004,10 @@ class CurveWidget {
   }
 
   draw_transform(g?: CanvasRenderingContext2D): [number, vectormath.Vector2] {
-    var sz = Math.min(this.canvas!.width, this.canvas!.height);
+    let sz = Math.min(this.canvas!.width, this.canvas!.height);
     sz *= 0.8;
 
-    var pan = new Vector2([0.1, -1.1]);
+    const pan = new Vector2([0.1, -1.1]);
 
     if (g != undefined) {
       g.lineWidth /= sz;
@@ -2059,9 +2041,9 @@ class CurveWidget {
       return;
     }
 
-    var g = this.g;
-    var w = this.canvas.width;
-    var h = this.canvas.height;
+    const g = this.g;
+    const w = this.canvas.width;
+    const h = this.canvas.height;
 
     g.clearRect(0, 0, w, h);
 
@@ -2072,7 +2054,7 @@ class CurveWidget {
 
     g.save();
 
-    var trans = this.draw_transform(g);
+    const trans = this.draw_transform(g);
 
     //XXX draw min/max bounds here
     g.strokeStyle = "rgb(100,100,100)";
@@ -2086,8 +2068,8 @@ class CurveWidget {
   }
 }
 
-var save_setting = function save_setting(key: string, val: any) {
-  var settings = localStorage.startup_file_bn6;
+const save_setting = function save_setting(key: string, val: any) {
+  let settings = localStorage.startup_file_bn6;
 
   if (settings == undefined) {
     settings = {};
@@ -2103,9 +2085,8 @@ var save_setting = function save_setting(key: string, val: any) {
   settings[key] = val;
   localStorage.startup_file_bn6 = JSON.stringify(settings);
 };
-
-var load_setting = function load_setting(key: string) {
-  var settings = localStorage.startup_file_bn6;
+const load_setting = function load_setting(key: string) {
+  let settings = localStorage.startup_file_bn6;
 
   if (settings == undefined) {
     settings = {};
@@ -2127,7 +2108,7 @@ class ObjectPath extends Array {
     console.log(pathIn);
     const path = pathIn.split(".");
 
-    for (var key of path) {
+    for (const key of path) {
       this.push(key);
     }
   }
@@ -2176,11 +2157,11 @@ class UI {
   }
 
   loadCurves() {
-    for (let p of this.controls) {
+    for (const p of this.controls) {
       if (p instanceof UI) p.loadCurves();
     }
 
-    for (let cw of this.curve_widgets) {
+    for (const cw of this.curve_widgets) {
       cw.load();
     }
 
@@ -2188,11 +2169,11 @@ class UI {
   }
 
   saveCurves() {
-    for (let p of this.controls) {
+    for (const p of this.controls) {
       if (p instanceof UI) p.loadCurves();
     }
 
-    for (let cw of this.curve_widgets) {
+    for (const cw of this.curve_widgets) {
       cw.save();
     }
 
@@ -2212,7 +2193,7 @@ class UI {
     let ok = true;
 
     if (buf === undefined) {
-      let key = this.storagePrefix + "_settings";
+      const key = this.storagePrefix + "_settings";
 
       if (key in localStorage) {
         buf = localStorage[key];
@@ -2236,12 +2217,12 @@ class UI {
   }
 
   toJSON() {
-    let ret = {
+    const ret = {
       panels: {} as any,
       opened: !this.dat.closed,
     };
 
-    for (let c of this.controls) {
+    for (const c of this.controls) {
       if (!(c instanceof UI)) continue;
 
       ret.panels[c.name] = c.toJSON();
@@ -2256,8 +2237,8 @@ class UI {
     if (obj.opened) this.open();
     else this.close();
 
-    for (let k in obj.panels) {
-      let p = obj.panels[k];
+    for (const k in obj.panels) {
+      const p = obj.panels[k];
 
       if (!(k in this.panelmap)) {
         console.warn("Warning, panel", k, "not in panelmap!");
@@ -2273,11 +2254,11 @@ class UI {
   redrawCurves() {
     if (this.dat.closed) return;
 
-    for (let cw of this.curve_widgets) {
+    for (const cw of this.curve_widgets) {
       cw.draw();
     }
 
-    for (let control of this.controls) {
+    for (const control of this.controls) {
       if (control instanceof UI) {
         control.redrawCurves();
       }
@@ -2285,7 +2266,7 @@ class UI {
   }
 
   update() {
-    for (let control of this.controls) {
+    for (const control of this.controls) {
       if (control instanceof UI) {
         control.update();
       } else {
@@ -2299,7 +2280,7 @@ class UI {
   }
 
   panel(name: string) {
-    var f = this.dat.addFolder(name);
+    const f = this.dat.addFolder(name);
     f.open();
 
     const f2 = new UI(this.storagePrefix + "_" + name, this.state, name, this, f);
@@ -2319,7 +2300,7 @@ class UI {
   }
 
   button(id: string, label: string, cb: () => void, thisvar?: object) {
-    let b = this.dat
+    const b = this.dat
       .add(
         {
           cb: function () {
@@ -2340,10 +2321,10 @@ class UI {
       path = new ObjectPath(path);
     }
 
-    var obj = this.state as any;
-    var parentobj = undefined;
+    let obj = this.state as any;
+    let parentobj = undefined;
 
-    for (var key of path) {
+    for (const key of path) {
       parentobj = obj;
 
       obj = obj[key];
@@ -2353,9 +2334,9 @@ class UI {
   }
 
   _path_set(path: ObjectPath, val: any) {
-    var obj = this.state as any;
+    let obj = this.state as any;
 
-    for (var i = 0; i < path.length - 1; i++) {
+    for (let i = 0; i < path.length - 1; i++) {
       obj = obj[path[i]];
     }
 
@@ -2366,10 +2347,9 @@ class UI {
 
   check(path: string | ObjectPath, name: string) {
     path = typeof path === "string" ? new ObjectPath(path) : path;
-    var id = name.replace(/ /g, "_");
-
-    var iface = {};
-    var this2 = this;
+    const id = name.replace(/ /g, "_");
+    const iface = {};
+    const this2 = this;
 
     Object.defineProperty(iface, id, {
       get: function () {
@@ -2382,7 +2362,7 @@ class UI {
       },
     });
 
-    let c = this.dat.add(iface, id).name(name);
+    const c = this.dat.add(iface, id).name(name);
 
     return this._add_control(c);
   }
@@ -2413,13 +2393,12 @@ class UI {
       path = new ObjectPath(path);
     }
 
-    var id = name.replace(/ /g, "_");
+    const id = name.replace(/ /g, "_");
+    const iface = {} as any;
+    const this2 = this;
+    let is_num = false;
 
-    var iface = {} as any;
-    var this2 = this;
-    var is_num = false;
-
-    for (var k in enummap) {
+    for (const k in enummap) {
       if (typeof enummap[k] == "number") {
         is_num = true;
       }
@@ -2459,9 +2438,8 @@ class UI {
       },
     });
 
-    var list = enummap;
-
-    var option = this.dat.add(iface, id, list).name(name);
+    const list = enummap;
+    const option = this.dat.add(iface, id, list).name(name);
     option.listen();
 
     return this._add_control(option);
@@ -2489,7 +2467,7 @@ class UI {
       this.getroot().saveVisibility();
     }
 
-    for (var i = 0; i < this.controls.length; i++) {
+    for (let i = 0; i < this.controls.length; i++) {
       const con = this.controls[i];
       if (con instanceof UI) {
         con.on_tick();
@@ -2497,22 +2475,21 @@ class UI {
     }
 
     //update visibility of curve widgets
-    var closed = this.dat.closed;
-    for (var i = 0; i < this.curve_widgets.length; i++) {
-      var cvw = this.curve_widgets[i];
+    const closed = this.dat.closed;
+    for (let i = 0; i < this.curve_widgets.length; i++) {
+      const cvw = this.curve_widgets[i];
 
       cvw.closed = closed;
     }
   }
 
   curve(id: string, name: string, default_preset?: any) {
-    var cw = new CurveWidget(this.storagePrefix + id);
+    const cw = new CurveWidget(this.storagePrefix + id);
 
     if (default_preset !== undefined) cw.load(default_preset);
 
-    var l = this.dat.add({ bleh: "name" }, "bleh");
-
-    var parent = l.domElement!.parentElement!.parentElement!.parentElement!;
+    const l = this.dat.add({ bleh: "name" }, "bleh");
+    const parent = l.domElement!.parentElement!.parentElement!.parentElement!;
 
     parent.className = "closed";
 
@@ -2538,10 +2515,9 @@ class UI {
     callback?: (val: number) => void
   ) {
     path = path && typeof path === "string" ? new ObjectPath(path) : undefined;
-    var id = name.replace(/ /g, "_");
-
-    var iface = {} as any;
-    var this2 = this;
+    const id = name.replace(/ /g, "_");
+    const iface = {} as any;
+    const this2 = this;
 
     if (defaultval === undefined) {
       throw new Error("missing parameter: defaultval can't be undefined");
@@ -2574,14 +2550,14 @@ class UI {
       },
     });
 
-    let ret = this.dat.add(iface, id).name(name).min(min).max(max).step(step).name(name);
+    const ret = this.dat.add(iface, id).name(name).min(min).max(max).step(step).name(name);
 
     return this._add_control(ret);
   }
 
   _add_control(control: any) {
-    let remove = control.remove;
-    let this2 = this;
+    const remove = control.remove;
+    const this2 = this;
 
     control.remove = function () {
       if (this2.controls.indexOf(control) >= 0) {
@@ -2598,10 +2574,10 @@ class UI {
 
 /*
   function listenum(id, list, defaultval, callback, thisvar) {
-      var ret = {};
+      let ret = {};
       ret[id] = defaultval;
       
-      var option = this.dat.add(ret, id, list);
+      let option = this.dat.add(ret, id, list);
       
       option.onChange(function(value) {
         if (thisvar !== undefined) {
@@ -2613,13 +2589,13 @@ class UI {
   }*/
 
 /*
-  var UI = Class([
+  let UI = Class([
     function constructor(dat_obj) {
       this.dat = dat_obj == undefined ? new dat.GUI() : dat_obj;
     },
     
     function panel(name) {
-      var f = this.dat.addFolder(name);
+      let f = this.dat.addFolder(name);
       f.open();
       
       return new UI(f.storagePrefix, f);
@@ -2643,10 +2619,10 @@ class UI {
     },
     
     function listenum(id, list, defaultval, callback, thisvar) {
-      var ret = {};
+      let ret = {};
       ret[id] = defaultval;
       
-      var option = this.dat.add(ret, id, list);
+      let option = this.dat.add(ret, id, list);
       
       option.onChange(function(value) {
         if (thisvar !== undefined) {
@@ -2659,11 +2635,11 @@ class UI {
     
     //creates global variable window.[uppercase id]
     function check(id, name) {
-      var ret = {};
+      let ret = {};
       
-      var upperid = id.toUpperCase();
+      let upperid = id.toUpperCase();
       
-      var val = load_setting(upperid);
+      let val = load_setting(upperid);
       if (val != undefined) {
         window[upperid] = val;
       }
@@ -2686,11 +2662,11 @@ class UI {
     },
     
     function slider(id, name, min, max, step, is_int, do_redraw) {
-      var ret = {};
+      let ret = {};
 
-      var upperid = id.toUpperCase();
+      let upperid = id.toUpperCase();
       
-      var val = load_setting(upperid);
+      let val = load_setting(upperid);
       if (val != undefined) {
         window[upperid] = val;
       }

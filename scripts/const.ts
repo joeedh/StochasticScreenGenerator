@@ -5,7 +5,7 @@ import * as ui from "./ui.js";
 
 //write system for *global* config values!
 
-let _legacy_config_keys = [
+const _legacy_config_keys = [
   "MODE",
   "SPH_SPEED",
   "SPH_EXP",
@@ -92,10 +92,9 @@ window.CMYK = [
 window.ALIGN_GRID = false;
 window.VOID_BAYER_MODE = false;
 
-var MAX_BIN = 128;
-
+const MAX_BIN = 128;
 //points, if PR is < 0 then point is dead
-let PointRecord = {
+const PointRecord = {
   PX: 0,
   PY: 1,
   PR: 2,
@@ -119,7 +118,7 @@ let PointRecord = {
   PTOT: 20,
 };
 //put in global namespace
-for (let k in PointRecord) {
+for (const k in PointRecord) {
   window[k] = PointRecord[k];
 }
 
@@ -209,28 +208,27 @@ window._poffs = [
   [0, -1],
 ];
 
-var save = function () {
-  let ret = {};
+const save = function () {
+  const ret = {};
 
-  for (let cfg of _configs) {
-    for (let k in cfg) {
+  for (const cfg of _configs) {
+    for (const k in cfg) {
       ret[k] = window[k];
     }
   }
 
-  for (let k of _legacy_config_keys) {
+  for (const k of _legacy_config_keys) {
     ret[k] = window[k];
   }
 
   return ret;
 };
-
-var load = function (obj: object) {
-  for (let k in obj) {
+const load = function (obj: object) {
+  for (const k in obj) {
     let v = obj[k];
 
     if (ui.Curve.isJSONCurve(v)) {
-      let curve = new ui.Curve("");
+      const curve = new ui.Curve("");
       curve.loadJSON(v);
       v = curve;
 
@@ -255,9 +253,8 @@ interface CurveJSON {
 }
 
 var _configs: object[] = [];
-var DefaultCurves: Record<string, CurveJSON> = {};
-
-var EditableCurve = class EditableCurve {
+const DefaultCurves: Record<string, CurveJSON> = {};
+const EditableCurve = class EditableCurve {
   uiname: string;
   default_json: CurveJSON | undefined;
 
@@ -266,13 +263,12 @@ var EditableCurve = class EditableCurve {
     this.default_json = default_json;
   }
 };
-
 //note: don't call this directly, call interface.MaskConfig.registerConfig!
-var registerConfig = function (cfg: object, MaskConfigCls) {
+const registerConfig = function (cfg: object, MaskConfigCls) {
   _configs.push(cfg);
 
   //need to refactor config system
-  for (let k in cfg) {
+  for (const k in cfg) {
     let v = cfg[k];
 
     if (v instanceof EditableCurve) {
@@ -293,23 +289,23 @@ var registerConfig = function (cfg: object, MaskConfigCls) {
 };
 
 function gen_soff_variants(soff: number[][]): number[][][] {
-  var steps = 16;
-  var hash: Record<string, number[][]> = {};
+  const steps = 16;
+  const hash: Record<string, number[][]> = {};
 
   function shuffle(lst: number[][]) {
-    for (var i = 0; i < lst.length; i++) {
-      var ri = ~~(Math.random() * lst.length * 0.999999);
-      var t = lst[ri];
+    for (let i = 0; i < lst.length; i++) {
+      const ri = ~~(Math.random() * lst.length * 0.999999);
+      const t = lst[ri];
 
       lst[ri] = lst[i];
       lst[i] = t;
     }
   }
 
-  for (var i = 0; i < soff.length; i++) {
-    var ix = soff[i][0],
-      iy = soff[i][1];
-    var dis = ix * ix + iy * iy;
+  for (let i = 0; i < soff.length; i++) {
+    const ix = soff[i][0];
+    const iy = soff[i][1];
+    const dis = ix * ix + iy * iy;
 
     if (!(dis in hash)) {
       hash[dis] = [];
@@ -319,12 +315,12 @@ function gen_soff_variants(soff: number[][]): number[][][] {
     lvl.push([ix, iy]);
   }
 
-  var ret = [];
+  const ret = [];
 
-  for (var si = 0; si < steps; si++) {
-    var lst = [];
+  for (let si = 0; si < steps; si++) {
+    const lst = [];
 
-    for (var k in hash) {
+    for (const k in hash) {
       var lvl = hash[k];
 
       //don't shuffle base level
@@ -332,7 +328,7 @@ function gen_soff_variants(soff: number[][]): number[][][] {
         shuffle(lvl);
       }
 
-      for (var j = 0; j < lvl.length; j++) {
+      for (let j = 0; j < lvl.length; j++) {
         lst.push(lvl[j]);
       }
     }
@@ -347,12 +343,12 @@ function gen_soff_variants(soff: number[][]): number[][][] {
   return ret;
 }
 
-var get_searchoff_norand = function get_searchoff_norand(
+const get_searchoff_norand = function get_searchoff_norand(
   n: number,
   noreport?: boolean
 ): number[][] {
   if (_search_offs[n] != undefined) {
-    var variants = _search_offs[n];
+    const variants = _search_offs[n];
     return variants[0];
   }
 
@@ -360,18 +356,17 @@ var get_searchoff_norand = function get_searchoff_norand(
 
   return _search_offs[n][0];
 };
-
-var get_searchoff = function get_searchoff(n: number, noreport?: boolean): number[][] {
-  var r = n,
-    i = n;
+const get_searchoff = function get_searchoff(n: number, noreport?: boolean): number[][] {
+  const r = n;
+  const i = n;
 
   if (_search_offs.length <= n) {
     _search_offs.length = n + 1;
   }
 
   if (_search_offs[n] != undefined) {
-    var variants = _search_offs[n];
-    var ri = ~~(Math.random() * variants.length * 0.99999);
+    const variants = _search_offs[n];
+    const ri = ~~(Math.random() * variants.length * 0.99999);
 
     return variants[ri];
   }
@@ -380,13 +375,12 @@ var get_searchoff = function get_searchoff(n: number, noreport?: boolean): numbe
     //  console.trace("generate search a off of radius", n, "...");
   }
 
-  var lst = [];
-  for (var x = -i; x <= i; x++) {
-    for (var y = -i; y <= i; y++) {
-      var x2 = x < 0 ? x + 1 : x;
-      var y2 = y < 0 ? y + 1 : y;
-
-      var dis = x2 * x2 + y2 * y2;
+  const lst = [];
+  for (let x = -i; x <= i; x++) {
+    for (let y = -i; y <= i; y++) {
+      const x2 = x < 0 ? x + 1 : x;
+      const y2 = y < 0 ? y + 1 : y;
+      let dis = x2 * x2 + y2 * y2;
       dis = dis != 0.0 ? Math.sqrt(dis) : 0.0;
 
       //console.log(dis.toFixed(3), r.toFixed(3));
@@ -411,7 +405,7 @@ var get_searchoff = function get_searchoff(n: number, noreport?: boolean): numbe
 
 window.gen_soff_variants = gen_soff_variants;
 
-for (var i = 0; i < 16; i++) {
+for (let i = 0; i < 16; i++) {
   get_searchoff(i, true);
 }
 

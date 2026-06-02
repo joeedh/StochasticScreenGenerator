@@ -1,5 +1,5 @@
 import * as util from "./util.js";
-var presets = {
+const presets = {
   Simple: {
     points: [
       { 0: 0, 1: 0, eid: 11, flag: 0, deg: 3, tangent: 1 },

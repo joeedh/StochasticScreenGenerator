@@ -20,18 +20,18 @@ import * as indexdb_store from "./indexdb_store.js";
 import { generators } from "./generators.js";
 import type { MaskGenerator } from "./interface.js";
 import type { Histogram } from "./histogram.js";
-let Class = util.Class;
+const Class = util.Class;
 
 if (window.MODE === undefined) {
   window.MODE = 0;
 }
 
-let sin_table = (function () {
-  let steps = 32768;
-  let table = new Float64Array(steps);
+const sin_table = (function () {
+  const steps = 32768;
+  const table = new Float64Array(steps);
 
-  let t = 0,
-    dt = (2 * Math.PI) / (steps - 1);
+  let t = 0;
+  const dt = (2 * Math.PI) / (steps - 1);
 
   console.log("building sin table approximation. . .");
 
@@ -39,9 +39,9 @@ let sin_table = (function () {
     table[i] = Math.sin(t);
   }
 
-  let TWOPI = Math.PI * 2.0;
-  let ONETWOPI = 1.0 / TWOPI;
-  let PIOVER2 = Math.PI / 2.0;
+  const TWOPI = Math.PI * 2.0;
+  const ONETWOPI = 1.0 / TWOPI;
+  const PIOVER2 = Math.PI / 2.0;
 
   return {
     sin: function (s: number): number {
@@ -119,14 +119,14 @@ class AppState {
       this._last_mode = MODE;
     }
 
-    let size = DIMEN;
-    let msize = SMALL_MASK ? size : XLARGE_MASK ? size * 8 : size * 4;
+    const size = DIMEN;
+    const msize = SMALL_MASK ? size : XLARGE_MASK ? size * 8 : size * 4;
 
     this.mask_img = new ImageData(msize, msize);
     this.mask = this.mask_img.data;
     this.mask.fill(0, 0, this.mask.length);
 
-    let iview = new Int32Array(this.mask.buffer);
+    const iview = new Int32Array(this.mask.buffer);
     iview.fill(iview[0], 0, iview.length);
 
     this.mask_canvas = document.createElement("canvas");
@@ -141,27 +141,27 @@ class AppState {
 
   fft() {
     let restrict = ~~(DRAW_RESTRICT_LEVEL * this.generator!.max_level());
-    let ps = this.generator!.points;
+    const ps = this.generator!.points;
     let plen = 0;
 
-    let maxlvl = this.generator!.max_level();
+    const maxlvl = this.generator!.max_level();
     restrict /= maxlvl;
 
-    let ps2 = this.generator!.points; //get_visible_points(restrict, true);
+    const ps2 = this.generator!.points; //get_visible_points(restrict, true);
     plen = ps2.length / PTOT;
 
-    let gen = this.generator;
-
+    const gen = this.generator;
     //from PSA
-    let fnorm = 2.0 / Math.sqrt(plen);
-    let frange = 10; // Frequency range relative to Nyq. freq. of hexagonal lattice
+    const fnorm = 2.0 / Math.sqrt(plen);
+    const frange = 10; // Frequency range relative to Nyq. freq. of hexagonal lattice
     let size = Math.floor(frange / fnorm);
 
-    let size2 = size; //64;
-    let fscale = size / size2;
+    const size2 = size; //64;
+    const fscale = size / size2;
     size = size2;
 
-    let fft_image, fft;
+    let fft_image;
+    let fft;
 
     if (this.fft_image != undefined && this.fft_image.width == size) {
       fft_image = this.fft_image;
@@ -180,12 +180,11 @@ class AppState {
     this._fft = fft;
 
     let pi = 0;
-    let this2 = this;
+    const this2 = this;
 
     let next = function () {
-      let steps = 95;
-
-      let pi2 = Math.min(pi + steps * PTOT, ps.length);
+      const steps = 95;
+      const pi2 = Math.min(pi + steps * PTOT, ps.length);
       if (pi >= ps2.length) return 0;
 
       fft.add_points(ps2, fscale, pi / PTOT, pi2 / PTOT);
@@ -194,7 +193,6 @@ class AppState {
       this2.report("completed " + pi / PTOT + " of " + ps2.length / PTOT + " points");
       return 1;
     };
-
     let update = function update() {
       fft.raster(fft_image);
       fft.calc_radial();
@@ -234,8 +232,8 @@ class AppState {
     s += this.gen_ps_matrix(2, "ScreenY");
     s += this.gen_ps_matrix(3, "ScreenK");
 
-    let blob = new Blob([s], { type: "text/plain" });
-    let url = URL.createObjectURL(blob);
+    const blob = new Blob([s], { type: "text/plain" });
+    const url = URL.createObjectURL(blob);
     window.open(url);
   }
 
@@ -253,40 +251,38 @@ class AppState {
         /Thresholds (\000\000\000\000\000\000\000\000\000\000\000\000\000\000\000\000\060\260\020\220\070\270\030\230\360\160\320\120\370\170\330\130\014\214\054\254\000\200\044\244\314\114\354\154\304\104\344\144\074\274\034\234\064\264\024\224\374\174\334\134\364\164\324\124) 	def
       end*/
 
-    let mask = this.mask;
-    let plen = this.generator!.points.length / PTOT;
-
-    let size = this.dimen;
-    let msize = this.mask_img.width;
+    const mask = this.mask;
+    const plen = this.generator!.points.length / PTOT;
+    const size = this.dimen;
+    const msize = this.mask_img.width;
     //let size = ~~(Math.sqrt(plen)*0.9);
 
     //we didn't generate mask in small mask mode.
     //we'll have to rebase
-    let rebase = msize != size;
-
-    let grid = new Float64Array(size * size);
-    let tots = new Int32Array(size * size);
-    let lvls = new Int32Array(size * size);
-
-    let hsteps = this.generator!.max_level();
+    const rebase = msize != size;
+    const grid = new Float64Array(size * size);
+    const tots = new Int32Array(size * size);
+    const lvls = new Int32Array(size * size);
+    const hsteps = this.generator!.max_level();
 
     tots.fill(0, 0, tots.length);
     grid.fill(-1, 0, grid.length);
     lvls.fill(hsteps, 0, lvls.length);
 
-    let ps = this.generator!.points;
+    const ps = this.generator!.points;
 
     for (let i = 0; i < ps.length; i += PTOT) {
-      let x = ps[i],
-        y = ps[i + 1],
-        gen = ps[i + PGEN];
-      let color = ps[i + PCLR];
+      const x = ps[i];
+      const y = ps[i + 1];
+      const gen = ps[i + PGEN];
+      const color = ps[i + PCLR];
 
       if (restrict_color != undefined && color != restrict_color) {
         continue;
       }
 
-      let ix, iy;
+      let ix;
+      let iy;
 
       if (rebase) {
         ix = ~~(size * ((ps[i + PIX] + 0.0001) / msize) + 0.0001);
@@ -329,7 +325,7 @@ class AppState {
     }
 
     let method = "(error)";
-    for (let k in MODES) {
+    for (const k in MODES) {
       if (MODE == MODES[k]) {
         method = k;
       }
@@ -339,11 +335,11 @@ class AppState {
       s += "%  " + label + " (as polyline):\n";
       s += "%    [";
 
-      let steps = 24;
+      const steps = 24;
 
       for (let i = 0; i < steps; i++) {
-        let x = i / (steps - 1);
-        let y = cv.evaluate(x * 0.999999);
+        const x = i / (steps - 1);
+        const y = cv.evaluate(x * 0.999999);
 
         if (i > 0) s += ", ";
         s += "(" + x.toFixed(4) + "," + y.toFixed(4) + ")";
@@ -351,14 +347,14 @@ class AppState {
 
       s += "]\n";
       s += "%  ascii rendition:\n";
-      let rows = 10;
-      let cols = 30;
+      const rows = 10;
+      const cols = 30;
 
       for (let i = 0; i < rows; i++) {
         s += "% ";
 
         for (let j = 0; j < cols; j++) {
-          let x = j / (cols - 1);
+          const x = j / (cols - 1);
           let y = 1.0 - cv.evaluate(x);
 
           y = ~~(y * rows);
@@ -425,25 +421,23 @@ class AppState {
   }
 
   gen_cmatrix(): string {
-    let config = _appstate.generator.config;
-    let sz = config.XLARGE_MASK ? 8 : !config.SMALL_MASK ? 4 : 1;
-    let ps = this.generator!.points;
-    let dimen = this.generator!.dimen * sz;
-
-    let grid = new Uint16Array(dimen * dimen);
-    let max_level = this.generator!.max_level();
+    const config = _appstate.generator.config;
+    const sz = config.XLARGE_MASK ? 8 : !config.SMALL_MASK ? 4 : 1;
+    const ps = this.generator!.points;
+    const dimen = this.generator!.dimen * sz;
+    const grid = new Uint16Array(dimen * dimen);
+    const max_level = this.generator!.max_level();
 
     for (let pi = 0; pi < ps.length; pi += PTOT) {
-      let x = ps[pi],
-        y = ps[pi + 1],
-        gen = ps[pi + PGEN];
+      const x = ps[pi];
+      const y = ps[pi + 1];
+      let gen = ps[pi + PGEN];
 
       gen /= max_level;
 
-      let ix = ~~(Math.min(Math.max(x, 0), 0.999999) * dimen);
-      let iy = ~~(Math.min(Math.max(y, 0), 0.999999) * dimen);
-
-      let idx = iy * dimen + ix;
+      const ix = ~~(Math.min(Math.max(x, 0), 0.999999) * dimen);
+      const iy = ~~(Math.min(Math.max(y, 0), 0.999999) * dimen);
+      const idx = iy * dimen + ix;
       grid[idx] = gen * 65535;
     }
 
@@ -459,8 +453,8 @@ class AppState {
 
     ret += `static unsigned short bluenoise_mask[${dimen * dimen}] = {\n`;
     let line = "";
-    for (let val of grid) {
-      let chunk = "0x" + val.toString(16) + ",";
+    for (const val of grid) {
+      const chunk = "0x" + val.toString(16) + ",";
       ret += chunk;
       line += chunk;
 
@@ -497,19 +491,16 @@ static int sample_bluenoise_mask(int x, int y) {
   }
 
   gen_js_matrix(): string {
-    let config = _appstate.generator.config;
-    let sz = config.XLARGE_MASK ? 8 : !config.SMALL_MASK ? 4 : 1;
-    let ps = this.generator!.points;
-    let dimen = this.generator!.dimen * sz;
-
-    let GVAL = 0,
-      GCLR = 1,
-      GTOT = 2;
-
-    let grid = new Uint16Array(dimen * dimen * GTOT);
-    let max_level = this.generator!.max_level();
-
-    let bpp = config.GEN_CMYK_MASK ? 4 : 1;
+    const config = _appstate.generator.config;
+    const sz = config.XLARGE_MASK ? 8 : !config.SMALL_MASK ? 4 : 1;
+    const ps = this.generator!.points;
+    const dimen = this.generator!.dimen * sz;
+    const GVAL = 0;
+    const GCLR = 1;
+    const GTOT = 2;
+    const grid = new Uint16Array(dimen * dimen * GTOT);
+    const max_level = this.generator!.max_level();
+    const bpp = config.GEN_CMYK_MASK ? 4 : 1;
 
     let ret = `{
   dimen : ${dimen},
@@ -518,7 +509,7 @@ static int sample_bluenoise_mask(int x, int y) {
   components : ${config.GEN_CMYK_MASK ? 4 : 1},
   mask : new Uint16Array([\n`;
 
-    let mask = this.generator!.mask;
+    const mask = this.generator!.mask;
     let line = "";
     for (let i = 0; i < mask.length; i += 4) {
       let chunk = "";
@@ -544,30 +535,27 @@ static int sample_bluenoise_mask(int x, int y) {
   }
 
   save_js_matrix(): string {
-    let ret = this.gen_js_matrix();
-
-    let blob = new Blob([ret], { type: "text/plain" });
-    let url = URL.createObjectURL(blob);
+    const ret = this.gen_js_matrix();
+    const blob = new Blob([ret], { type: "text/plain" });
+    const url = URL.createObjectURL(blob);
     window.open(url);
 
     return ret;
   }
 
   save_cmatrix(): string {
-    let ret = this.gen_cmatrix();
-
-    let blob = new Blob([ret], { type: "text/plain" });
-    let url = URL.createObjectURL(blob);
+    const ret = this.gen_cmatrix();
+    const blob = new Blob([ret], { type: "text/plain" });
+    const url = URL.createObjectURL(blob);
     window.open(url);
 
     return ret;
   }
 
   save_ps_matrix() {
-    let s = this.gen_ps_matrix();
-
-    let blob = new Blob([s], { type: "text/plain" });
-    let url = URL.createObjectURL(blob);
+    const s = this.gen_ps_matrix();
+    const blob = new Blob([s], { type: "text/plain" });
+    const url = URL.createObjectURL(blob);
     window.open(url);
   }
 
@@ -583,7 +571,7 @@ static int sample_bluenoise_mask(int x, int y) {
     this.raster();
     redraw_all();
 
-    let data = this.mask_img.data;
+    const data = this.mask_img.data;
     for (let i = 0; i < data.length; i += 4) {
       if (data[i + 3] == 0) {
         //data[i] = data[i+1] = data[i+2] = 0;
@@ -592,7 +580,7 @@ static int sample_bluenoise_mask(int x, int y) {
       }
     }
 
-    let g = this.mask_g;
+    const g = this.mask_g;
 
     g.globalAlpha = 0.0;
     g.putImageData(this.mask_img, 0, 0);
@@ -601,7 +589,7 @@ static int sample_bluenoise_mask(int x, int y) {
   }
 
   toJSON() {
-    let json = {
+    const json = {
       APP_VERSION: APP_VERSION,
       settings: cconst.save(),
     };
@@ -636,17 +624,17 @@ static int sample_bluenoise_mask(int x, int y) {
 
     redraw_all();
 
-    let canvas = this.mask_canvas;
+    const canvas = this.mask_canvas;
 
     canvas.style["alpha"] = "0.0";
     canvas.style["background-color"] = "rgba(0,0,0,0)";
 
-    let g = this.mask_g;
+    const g = this.mask_g;
     g.globalAlpha = 0.0;
     g.globalCompositeOperation = "copy";
     g.clearRect(0, 0, canvas.width, canvas.height);
 
-    let data = this.mask_img.data;
+    const data = this.mask_img.data;
     for (let i = 0; i < data.length; i += 4) {
       if (data[i + 3] == 0) {
         //data[i] = data[i+1] = data[i+2] = 0;
@@ -656,9 +644,9 @@ static int sample_bluenoise_mask(int x, int y) {
 
     g.putImageData(this.mask_img, 0, 0);
 
-    let promise = new Promise((accept, reject) => {
+    const promise = new Promise((accept, reject) => {
       this.mask_canvas.toBlob((blob) => {
-        let url = URL.createObjectURL(blob);
+        const url = URL.createObjectURL(blob);
 
         accept(url);
       });
@@ -676,9 +664,9 @@ static int sample_bluenoise_mask(int x, int y) {
   }
 
   draw_transform(g: CanvasRenderingContext2D) {
-    let w = this.canvas.width,
-      h = this.canvas.height;
-    let sz = Math.max(w, h);
+    const w = this.canvas.width;
+    const h = this.canvas.height;
+    const sz = Math.max(w, h);
 
     g.lineWidth /= sz * SCALE * 0.5;
 
@@ -724,8 +712,8 @@ static int sample_bluenoise_mask(int x, int y) {
   }
 
   redraw_report() {
-    let r = document.getElementById("messages");
-    let ls = this.report_lines;
+    const r = document.getElementById("messages");
+    const ls = this.report_lines;
 
     let s = "";
     for (let i = 0; i < ls.length; i++) {
@@ -736,7 +724,7 @@ static int sample_bluenoise_mask(int x, int y) {
   }
 
   draw() {
-    let g = this.g;
+    const g = this.g;
 
     this.canvas.width = window.innerWidth;
     this.canvas.height = window.innerHeight;
@@ -744,16 +732,16 @@ static int sample_bluenoise_mask(int x, int y) {
     g.clearRect(0, 0, this.canvas.width, this.canvas.height);
 
     if (this.fft_image != undefined) {
-      let fftx = 20,
-        ffty = 350;
+      const fftx = 20;
+      const ffty = 350;
       g.putImageData(this.fft_image, fftx, ffty);
 
-      let steps = 32;
-      let t = 0,
-        dt = 1.0 / (steps - 1);
+      const steps = 32;
+      let t = 0;
+      const dt = 1.0 / (steps - 1);
 
-      let h = 40;
-      let y = ffty + this.fft_image.height + h + 2;
+      const h = 40;
+      const y = ffty + this.fft_image.height + h + 2;
 
       g.strokeStyle = "black";
       g.beginPath();
@@ -766,8 +754,8 @@ static int sample_bluenoise_mask(int x, int y) {
         //if (f < 0) continue; //fft wants us to skip this t value
         f = 1.0 - f;
 
-        let x2 = fftx + i * 3;
-        let y2 = y + f * h;
+        const x2 = fftx + i * 3;
+        const y2 = y + f * h;
         //y2 = y;
 
         if (first) {
@@ -782,10 +770,9 @@ static int sample_bluenoise_mask(int x, int y) {
     }
 
     if (DRAW_MASK) {
-      let mg = this.mask_g;
-
-      let gen = this.generator;
-      let curmask = CURRENT_MASK;
+      const mg = this.mask_g;
+      const gen = this.generator;
+      const curmask = CURRENT_MASK;
 
       if (curmask <= gen.masks.length) {
         mg.putImageData(gen.masks[curmask].mask_img, 0, 0);
@@ -794,13 +781,13 @@ static int sample_bluenoise_mask(int x, int y) {
       }
       g.imageSmoothingEnabled = false;
 
-      let msize = this.mask_canvas.width;
-      let tottile = DISPLAY_TILED ? 4 : 1;
+      const msize = this.mask_canvas.width;
+      const tottile = DISPLAY_TILED ? 4 : 1;
 
       g.save();
       g.scale(SCALE * 7, SCALE * 7);
 
-      let draw_all = DRAW_ALL_MASKS;
+      const draw_all = DRAW_ALL_MASKS;
 
       g.globalAlpha = draw_all ? 1.0 / gen.masks.length : 1.0;
 
@@ -819,11 +806,11 @@ static int sample_bluenoise_mask(int x, int y) {
           g.fill();
 
           if (draw_all) {
-            for (let mask of gen.masks) {
+            for (const mask of gen.masks) {
               mg.putImageData(mask.mask_img, 0, 0);
 
-              let rx = (Math.random() / msize) * 0;
-              let ry = (Math.random() / msize) * 0;
+              const rx = (Math.random() / msize) * 0;
+              const ry = (Math.random() / msize) * 0;
 
               g.drawImage(this.mask_canvas, 20 + msize * x + rx, 20 + msize * y + ry);
             }
@@ -851,13 +838,12 @@ static int sample_bluenoise_mask(int x, int y) {
     }
 
     if (DRAW_GRID) {
-      let steps = this.mask_img.width;
-      let mscale = SMALL_MASK ? 1 : XLARGE_MASK ? 8 : 4;
+      const steps = this.mask_img.width;
+      const mscale = SMALL_MASK ? 1 : XLARGE_MASK ? 8 : 4;
 
       for (let axis = 0; axis < 2; axis++) {
         for (let i = 0; i < steps; i++) {
           let f = i / steps;
-
           let x = axis ? 0 : f;
           let y = !axis ? 0 : f;
 
@@ -873,9 +859,9 @@ static int sample_bluenoise_mask(int x, int y) {
           f = f * 0.5 + 0.5;
           f = ~~(f * 255);
 
-          let f1 = f; // & 255;
-          let f2 = f; //(f>>8) & 255;
-          let f3 = f; //f2;
+          const f1 = f; // & 255;
+          const f2 = f; //(f>>8) & 255;
+          const f3 = f; //f2;
 
           g.strokeStyle = "rgb(" + f1 + "," + f2 + "," + f3 + ")";
           g.stroke();
@@ -888,17 +874,13 @@ static int sample_bluenoise_mask(int x, int y) {
     }
     g.beginPath();
 
-    let restrict = DRAW_RESTRICT_LEVEL;
-
-    let ps = this.generator!.points;
-    let ps2 = this.generator!.get_visible_points(restrict);
-
-    let colors = this.generator!.colors;
-    let drmul = DRAW_RMUL * this.generator!.draw_rmul;
-
-    let maskcolors = ["red", "green", "orange", "blue", "teal", "yellow", "brown"];
-
-    let maskcolors2 = [
+    const restrict = DRAW_RESTRICT_LEVEL;
+    const ps = this.generator!.points;
+    const ps2 = this.generator!.get_visible_points(restrict);
+    const colors = this.generator!.colors;
+    const drmul = DRAW_RMUL * this.generator!.draw_rmul;
+    const maskcolors = ["red", "green", "orange", "blue", "teal", "yellow", "brown"];
+    const maskcolors2 = [
       [1, 0, 0],
       [0, 1, 0],
       [1, 0.5, 0],
@@ -908,13 +890,13 @@ static int sample_bluenoise_mask(int x, int y) {
     ];
 
     for (let _j = 0; !this.generator!.skip_point_draw && _j < colors.length; _j++) {
-      let j = _j % colors.length;
+      const j = _j % colors.length;
 
       if (DRAW_COLOR) {
-        let c = colors[j];
-        let r = ~~(c[0] * 255);
-        let g1 = ~~(c[1] * 255);
-        let b = ~~(c[2] * 255);
+        const c = colors[j];
+        const r = ~~(c[0] * 255);
+        const g1 = ~~(c[1] * 255);
+        const b = ~~(c[2] * 255);
         g.fillStyle = "rgb(" + r + "," + g1 + "," + b + ")";
       }
 
@@ -922,9 +904,8 @@ static int sample_bluenoise_mask(int x, int y) {
         g.fillStyle = "red";
       }
 
-      let draw_all_masks = DRAW_ALL_MASKS && this.generator!.masks.length > 1;
-
-      let maxgen = this.generator!.max_level();
+      const draw_all_masks = DRAW_ALL_MASKS && this.generator!.masks.length > 1;
+      const maxgen = this.generator!.max_level();
 
       for (let si = 0; si < _poffs.length; si++) {
         if (!DRAW_TILED && si > 0) break;
@@ -932,12 +913,12 @@ static int sample_bluenoise_mask(int x, int y) {
         g.beginPath();
 
         for (let i = 0; i < ps2.length; i += PTOT) {
-          let x = ps2[i],
-            y = ps2[i + 1],
-            r = ps2[i + PR],
-            gen = ps2[i + PGEN];
-          let color = ps2[i + PCLR];
-          let mi = ps[i + PMASK];
+          let x = ps2[i];
+          let y = ps2[i + 1];
+          let r = ps2[i + PR];
+          const gen = ps2[i + PGEN];
+          const color = ps2[i + PCLR];
+          const mi = ps[i + PMASK];
 
           if (!draw_all_masks && mi !== CURRENT_MASK) {
             continue;
@@ -955,17 +936,16 @@ static int sample_bluenoise_mask(int x, int y) {
           if (color != j) continue;
 
           if (DRAW_GEN) {
-            let f1 = gen,
-              f2 = gen * 0.5;
+            let f1 = gen;
+            let f2 = gen * 0.5;
 
             if (DRAW_COLORS) {
-              let gen = ps2[i + PGEN] / maxgen;
-              let ci = ~~ps2[i + PCLR] % maskcolors2.length;
-
-              let c = maskcolors2[ci];
-              let r = ~~(c[0] * 255 * gen);
-              let g1 = ~~(c[1] * 255 * gen);
-              let b = ~~(c[2] * 255 * gen);
+              const gen = ps2[i + PGEN] / maxgen;
+              const ci = ~~ps2[i + PCLR] % maskcolors2.length;
+              const c = maskcolors2[ci];
+              const r = ~~(c[0] * 255 * gen);
+              const g1 = ~~(c[1] * 255 * gen);
+              const b = ~~(c[2] * 255 * gen);
               g.fillStyle = "rgb(" + r + "," + g1 + "," + b + ")";
               g.beginPath();
             } else {
@@ -995,15 +975,15 @@ static int sample_bluenoise_mask(int x, int y) {
     g.restore();
 
     if (DRAW_HISTOGRAM) {
-      let ps = this.generator!.points;
-      let mdata = this.mask;
+      const ps = this.generator!.points;
+      const mdata = this.mask;
 
       g.save();
       g.translate(0, 575);
 
       this.hist.reset();
       for (let i = 0; i < mdata.length; i += 4) {
-        let val = (mdata[i] + mdata[i + 1] + mdata[i + 2]) / 255.0 / 3.0;
+        const val = (mdata[i] + mdata[i + 1] + mdata[i + 2]) / 255.0 / 3.0;
 
         if ((val == 0 && !SMALL_MASK) || mdata[i + 3] == 0.0) {
           continue; //ignore pure black (in large mask mode) or transparent pixels
@@ -1094,7 +1074,7 @@ static int sample_bluenoise_mask(int x, int y) {
         }
         break;
       case 83: //skey
-        let dataurl = this.save_dataurl();
+        const dataurl = this.save_dataurl();
         //localStorage.startup_mask_bn4 = dataurl;
         new indexdb_store.IndexDBStore("bluenoise_mask").write("data", _appstate.save_dataurl());
 
@@ -1124,7 +1104,7 @@ static int sample_bluenoise_mask(int x, int y) {
 
         break;
       case 73: //ikey
-        let start = util.time_ms();
+        const start = util.time_ms();
         let report = 0;
 
         while (util.time_ms() - start < 700) {
@@ -1182,8 +1162,8 @@ static int sample_bluenoise_mask(int x, int y) {
       window.FFT_CURVE = undefined;
     }
 
-    for (let k in cconst.DefaultCurves) {
-      let v = window[k];
+    for (const k in cconst.DefaultCurves) {
+      const v = window[k];
 
       if (v !== undefined) {
         v.destroy_all_settings();
@@ -1218,11 +1198,11 @@ static int sample_bluenoise_mask(int x, int y) {
       this.gui2!.destroy();
     }
 
-    let panel = (this.gui2 = new ui.UI("bn9_gui2", window)); //XXX don't use window!
+    const panel = (this.gui2 = new ui.UI("bn9_gui2", window)); //XXX don't use window!
     panel.check("GEN_MASK", "Generate Mask");
 
     this.gui2!._mode = MODE; //XXX shoud get from gen
-    let this2 = this;
+    const this2 = this;
 
     panel.button("save_mask", "Save To Cache", function () {
       this2.report("\nSaving blue noise mask to local storage");
@@ -1273,7 +1253,7 @@ static int sample_bluenoise_mask(int x, int y) {
       this.gui2!.load();
     }
 
-    let panel = (this.gui = new ui.UI("bn9_gui1", window));
+    const panel = (this.gui = new ui.UI("bn9_gui1", window));
 
     panel.button("fft", "FFT", function () {
       if (window._fft_timer != undefined) {
@@ -1286,15 +1266,15 @@ static int sample_bluenoise_mask(int x, int y) {
       _appstate.fft();
     });
 
-    let uinames = {};
-    for (let k in MODES) {
+    const uinames = {};
+    for (const k in MODES) {
       let k2 = k[0] + k.slice(1, k.length).toLowerCase();
       k2 = k2.replace(/[_]+/g, " ");
 
       uinames[k2] = MODES[k];
     }
 
-    let mode = parseInt(ui.load_setting("MODE"));
+    const mode = parseInt(ui.load_setting("MODE"));
 
     if (!isNaN(mode)) window.MODE = mode;
 
@@ -1309,7 +1289,7 @@ static int sample_bluenoise_mask(int x, int y) {
       window.redraw_all();
     });
 
-    let startb = panel.button(
+    const startb = panel.button(
       "start",
       "Start Generating",
       function () {
@@ -1335,7 +1315,7 @@ static int sample_bluenoise_mask(int x, int y) {
       });
     });
 
-    let this2 = this;
+    const this2 = this;
 
     panel.button("save_cmatrix", "Save C matrix", function () {
       _appstate.save_cmatrix();

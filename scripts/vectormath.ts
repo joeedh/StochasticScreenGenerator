@@ -1,33 +1,30 @@
 import * as util from "./util.js";
-var Class = util.Class,
-  set = util.set;
-
-var sin = Math.sin,
-  cos = Math.cos,
-  abs = Math.abs,
-  log = Math.log,
-  asin = Math.asin,
-  exp = Math.exp,
-  acos = Math.acos,
-  fract = Math.fract,
-  sign = Math.sign,
-  tent = Math.tent,
-  atan2 = Math.atan2,
-  atan = Math.atan,
-  pow = Math.pow,
-  sqrt = Math.sqrt,
-  floor = Math.floor,
-  ceil = Math.ceil,
-  min = Math.min,
-  max = Math.max,
-  PI = Math.PI,
-  E = 2.718281828459045;
-
-var M_SQRT2 = Math.sqrt(2.0);
-var FLT_EPSILON = 2.22e-16;
-var DOT_NORM_SNAP_LIMIT = 0.00000000001;
-
-var basic_funcs: Record<string, [string[], string]> = {
+const Class = util.Class;
+const set = util.set;
+const sin = Math.sin;
+const cos = Math.cos;
+const abs = Math.abs;
+const log = Math.log;
+const asin = Math.asin;
+const exp = Math.exp;
+const acos = Math.acos;
+const fract = Math.fract;
+const sign = Math.sign;
+const tent = Math.tent;
+const atan2 = Math.atan2;
+const atan = Math.atan;
+const pow = Math.pow;
+const sqrt = Math.sqrt;
+const floor = Math.floor;
+const ceil = Math.ceil;
+const min = Math.min;
+const max = Math.max;
+const PI = Math.PI;
+const E = 2.718281828459045;
+let M_SQRT2 = Math.sqrt(2.0);
+let FLT_EPSILON = 2.22e-16;
+const DOT_NORM_SNAP_LIMIT = 0.00000000001;
+const basic_funcs: Record<string, [string[], string]> = {
   zero: [[], "0.0;"],
   negate: [[], "-this[X];"],
   combine: [["b", "u", "v"], "this[X]*u + this[X]*v;"],
@@ -49,23 +46,20 @@ var basic_funcs: Record<string, [string[], string]> = {
   max: [[], "Math.max(this[X])"],
   clamp: [["MIN", "MAX"], "min(max(this[X], MAX), MIN)"],
 };
-
-var bounded_acos = function bounded_acos(fac: number) {
+const bounded_acos = function bounded_acos(fac: number) {
   if (fac <= -1.0) return Math.pi;
   else if (fac >= 1.0) return 0.0;
   else return Math.acos(fac);
 };
-
-var saasin = function saasin(fac: number) {
+const saasin = function saasin(fac: number) {
   if (fac <= -1.0) return -Math.pi / 2.0;
   else if (fac >= 1.0) return Math.pi / 2.0;
   else return Math.asin(fac);
 };
-
-var HasCSSMatrix = false;
-var HasCSSMatrixCopy = false;
-var M_SQRT2 = Math.sqrt(2.0);
-var FLT_EPSILON = 2.22e-16;
+const HasCSSMatrix = false;
+const HasCSSMatrixCopy = false;
+let M_SQRT2 = Math.sqrt(2.0);
+let FLT_EPSILON = 2.22e-16;
 class internal_matrix {
   m11 = 0.0;
   m12 = 0.0;
@@ -120,7 +114,7 @@ class Matrix4 {
 
   load(m?: number[] | Matrix4): this {
     if (arguments.length == 1 && typeof arguments[0] == "object") {
-      var matrix;
+      let matrix;
       if (arguments[0] instanceof Matrix4) {
         matrix = arguments[0].$matrix;
         this.isPersp = arguments[0].isPersp;
@@ -173,7 +167,7 @@ class Matrix4 {
   }
 
   static fromJSON(json: { items: number[]; isPersp: boolean }) {
-    var mat = new Matrix4();
+    const mat = new Matrix4();
     mat.load(json.items);
     mat.isPersp = json.isPersp;
     return mat;
@@ -202,7 +196,7 @@ class Matrix4 {
 
   getAsFloat32Array() {
     if (HasCSSMatrixCopy) {
-      var array = new Float32Array(16);
+      const array = new Float32Array(16);
       this.$matrix.copy(array);
       return array;
     }
@@ -257,7 +251,7 @@ class Matrix4 {
   }
 
   transpose() {
-    var tmp = this.$matrix.m12;
+    let tmp = this.$matrix.m12;
     this.$matrix.m12 = this.$matrix.m21;
     this.$matrix.m21 = tmp;
     tmp = this.$matrix.m13;
@@ -282,7 +276,7 @@ class Matrix4 {
       this.$matrix = this.$matrix.inverse();
       return;
     }
-    var det = this._determinant4x4();
+    const det = this._determinant4x4();
     if (Math.abs(det) < 1e-8) return null;
     this._makeAdjoint();
     this.$matrix.m11 /= det;
@@ -305,7 +299,7 @@ class Matrix4 {
 
   translate(x: number, y: number, z: number) {
     if (typeof x == "object" && "length" in x) {
-      var t = x;
+      const t = x;
       x = t[0];
       y = t[1];
       z = t[2];
@@ -318,7 +312,7 @@ class Matrix4 {
       this.$matrix = this.$matrix.translate(x, y, z);
       return;
     }
-    var matrix = new Matrix4();
+    const matrix = new Matrix4();
     matrix.$matrix.m41 = x;
     matrix.$matrix.m42 = y;
     matrix.$matrix.m43 = z;
@@ -327,7 +321,7 @@ class Matrix4 {
 
   scale(x: number, y: number, z: number) {
     if (typeof x == "object" && "length" in x) {
-      var t = x;
+      const t = x;
       x = t[0];
       y = t[1];
       z = t[2];
@@ -344,7 +338,7 @@ class Matrix4 {
       this.$matrix = this.$matrix.scale(x, y, z);
       return;
     }
-    var matrix = new Matrix4();
+    const matrix = new Matrix4();
     matrix.$matrix.m11 = x;
     matrix.$matrix.m22 = y;
     matrix.$matrix.m33 = z;
@@ -355,21 +349,20 @@ class Matrix4 {
     if (order == undefined) order = "xyz";
     else order = order.toLowerCase();
 
-    var xmat = new Matrix4();
-    var m = xmat.$matrix;
-
-    var c = Math.cos(x),
-      s = Math.sin(x);
+    const xmat = new Matrix4();
+    let m = xmat.$matrix;
+    let c = Math.cos(x);
+    let s = Math.sin(x);
 
     m.m22 = c;
     m.m23 = s;
     m.m32 = -s;
     m.m33 = c;
 
-    var ymat = new Matrix4();
+    const ymat = new Matrix4();
     c = Math.cos(y);
     s = Math.sin(y);
-    var m = ymat.$matrix;
+    m = ymat.$matrix;
 
     m.m11 = c;
     m.m13 = s;
@@ -378,10 +371,10 @@ class Matrix4 {
 
     ymat.multiply(xmat);
 
-    var zmat = new Matrix4();
+    const zmat = new Matrix4();
     c = Math.cos(z);
     s = Math.sin(z);
-    var m = zmat.$matrix;
+    m = zmat.$matrix;
 
     m.m11 = c;
     m.m12 = -s;
@@ -395,11 +388,11 @@ class Matrix4 {
   }
 
   toString() {
-    var s = "";
-    var m = this.$matrix;
+    let s = "";
+    const m = this.$matrix;
 
     function dec(d: number) {
-      var ret = d.toFixed(3);
+      let ret = d.toFixed(3);
 
       if (ret[0] != "-")
         //make room for negative signs
@@ -417,7 +410,7 @@ class Matrix4 {
 
   rotate(angle: number, x: number, y: number, z: number) {
     if (typeof x == "object" && "length" in x) {
-      var t = x;
+      const t = x;
       x = t[0];
       y = t[1];
       z = t[2];
@@ -438,10 +431,10 @@ class Matrix4 {
       return;
     }
     angle /= 2;
-    var sinA = Math.sin(angle);
-    var cosA = Math.cos(angle);
-    var sinA2 = sinA * sinA;
-    var len = Math.sqrt(x * x + y * y + z * z);
+    const sinA = Math.sin(angle);
+    const cosA = Math.cos(angle);
+    const sinA2 = sinA * sinA;
+    const len = Math.sqrt(x * x + y * y + z * z);
     if (len == 0) {
       x = 0;
       y = 0;
@@ -451,7 +444,7 @@ class Matrix4 {
       y /= len;
       z /= len;
     }
-    var mat = new Matrix4();
+    const mat = new Matrix4();
     if (x == 1 && y == 0 && z == 0) {
       mat.$matrix.m11 = 1;
       mat.$matrix.m12 = 0;
@@ -492,9 +485,9 @@ class Matrix4 {
       mat.$matrix.m41 = mat.$matrix.m42 = mat.$matrix.m43 = 0;
       mat.$matrix.m44 = 1;
     } else {
-      var x2 = x * x;
-      var y2 = y * y;
-      var z2 = z * z;
+      const x2 = x * x;
+      const y2 = y * y;
+      const z2 = z * z;
       mat.$matrix.m11 = 1 - 2 * (y2 + z2) * sinA2;
       mat.$matrix.m12 = 2 * (x * y * sinA2 + z * sinA * cosA);
       mat.$matrix.m13 = 2 * (x * z * sinA2 - y * sinA * cosA);
@@ -512,7 +505,7 @@ class Matrix4 {
   }
 
   preMultiply(mat: Matrix4) {
-    var tmp = new Matrix4();
+    const tmp = new Matrix4();
 
     tmp.multiply(this);
     tmp.multiply(mat);
@@ -525,82 +518,82 @@ class Matrix4 {
       this.$matrix = this.$matrix.multiply(mat.$matrix);
       return;
     }
-    var m11 =
+    const m11 =
       mat.$matrix.m11 * this.$matrix.m11 +
       mat.$matrix.m12 * this.$matrix.m21 +
       mat.$matrix.m13 * this.$matrix.m31 +
       mat.$matrix.m14 * this.$matrix.m41;
-    var m12 =
+    const m12 =
       mat.$matrix.m11 * this.$matrix.m12 +
       mat.$matrix.m12 * this.$matrix.m22 +
       mat.$matrix.m13 * this.$matrix.m32 +
       mat.$matrix.m14 * this.$matrix.m42;
-    var m13 =
+    const m13 =
       mat.$matrix.m11 * this.$matrix.m13 +
       mat.$matrix.m12 * this.$matrix.m23 +
       mat.$matrix.m13 * this.$matrix.m33 +
       mat.$matrix.m14 * this.$matrix.m43;
-    var m14 =
+    const m14 =
       mat.$matrix.m11 * this.$matrix.m14 +
       mat.$matrix.m12 * this.$matrix.m24 +
       mat.$matrix.m13 * this.$matrix.m34 +
       mat.$matrix.m14 * this.$matrix.m44;
-    var m21 =
+    const m21 =
       mat.$matrix.m21 * this.$matrix.m11 +
       mat.$matrix.m22 * this.$matrix.m21 +
       mat.$matrix.m23 * this.$matrix.m31 +
       mat.$matrix.m24 * this.$matrix.m41;
-    var m22 =
+    const m22 =
       mat.$matrix.m21 * this.$matrix.m12 +
       mat.$matrix.m22 * this.$matrix.m22 +
       mat.$matrix.m23 * this.$matrix.m32 +
       mat.$matrix.m24 * this.$matrix.m42;
-    var m23 =
+    const m23 =
       mat.$matrix.m21 * this.$matrix.m13 +
       mat.$matrix.m22 * this.$matrix.m23 +
       mat.$matrix.m23 * this.$matrix.m33 +
       mat.$matrix.m24 * this.$matrix.m43;
-    var m24 =
+    const m24 =
       mat.$matrix.m21 * this.$matrix.m14 +
       mat.$matrix.m22 * this.$matrix.m24 +
       mat.$matrix.m23 * this.$matrix.m34 +
       mat.$matrix.m24 * this.$matrix.m44;
-    var m31 =
+    const m31 =
       mat.$matrix.m31 * this.$matrix.m11 +
       mat.$matrix.m32 * this.$matrix.m21 +
       mat.$matrix.m33 * this.$matrix.m31 +
       mat.$matrix.m34 * this.$matrix.m41;
-    var m32 =
+    const m32 =
       mat.$matrix.m31 * this.$matrix.m12 +
       mat.$matrix.m32 * this.$matrix.m22 +
       mat.$matrix.m33 * this.$matrix.m32 +
       mat.$matrix.m34 * this.$matrix.m42;
-    var m33 =
+    const m33 =
       mat.$matrix.m31 * this.$matrix.m13 +
       mat.$matrix.m32 * this.$matrix.m23 +
       mat.$matrix.m33 * this.$matrix.m33 +
       mat.$matrix.m34 * this.$matrix.m43;
-    var m34 =
+    const m34 =
       mat.$matrix.m31 * this.$matrix.m14 +
       mat.$matrix.m32 * this.$matrix.m24 +
       mat.$matrix.m33 * this.$matrix.m34 +
       mat.$matrix.m34 * this.$matrix.m44;
-    var m41 =
+    const m41 =
       mat.$matrix.m41 * this.$matrix.m11 +
       mat.$matrix.m42 * this.$matrix.m21 +
       mat.$matrix.m43 * this.$matrix.m31 +
       mat.$matrix.m44 * this.$matrix.m41;
-    var m42 =
+    const m42 =
       mat.$matrix.m41 * this.$matrix.m12 +
       mat.$matrix.m42 * this.$matrix.m22 +
       mat.$matrix.m43 * this.$matrix.m32 +
       mat.$matrix.m44 * this.$matrix.m42;
-    var m43 =
+    const m43 =
       mat.$matrix.m41 * this.$matrix.m13 +
       mat.$matrix.m42 * this.$matrix.m23 +
       mat.$matrix.m43 * this.$matrix.m33 +
       mat.$matrix.m44 * this.$matrix.m43;
-    var m44 =
+    const m44 =
       mat.$matrix.m41 * this.$matrix.m14 +
       mat.$matrix.m42 * this.$matrix.m24 +
       mat.$matrix.m43 * this.$matrix.m34 +
@@ -643,10 +636,10 @@ class Matrix4 {
   }
 
   ortho(left: number, right: number, bottom: number, top: number, near: number, far: number) {
-    var tx = (left + right) / (left - right);
-    var ty = (top + bottom) / (top - bottom);
-    var tz = (far + near) / (far - near);
-    var matrix = new Matrix4();
+    const tx = (left + right) / (left - right);
+    const ty = (top + bottom) / (top - bottom);
+    const tz = (far + near) / (far - near);
+    const matrix = new Matrix4();
     matrix.$matrix.m11 = 2 / (left - right);
     matrix.$matrix.m12 = 0;
     matrix.$matrix.m13 = 0;
@@ -667,11 +660,11 @@ class Matrix4 {
   }
 
   frustum(left: number, right: number, bottom: number, top: number, near: number, far: number) {
-    var matrix = new Matrix4();
-    var A = (right + left) / (right - left);
-    var B = (top + bottom) / (top - bottom);
-    var C = -(far + near) / (far - near);
-    var D = -(2 * far * near) / (far - near);
+    const matrix = new Matrix4();
+    const A = (right + left) / (right - left);
+    const B = (top + bottom) / (top - bottom);
+    const C = -(far + near) / (far - near);
+    const D = -(2 * far * near) / (far - near);
     matrix.$matrix.m11 = (2 * near) / (right - left);
     matrix.$matrix.m12 = 0;
     matrix.$matrix.m13 = 0;
@@ -693,10 +686,10 @@ class Matrix4 {
   }
 
   perspective(fovy: number, aspect: number, zNear: number, zFar: number) {
-    var top = Math.tan((fovy * Math.PI) / 360) * zNear;
-    var bottom = -top;
-    var left = aspect * bottom;
-    var right = aspect * top;
+    const top = Math.tan((fovy * Math.PI) / 360) * zNear;
+    const bottom = -top;
+    const left = aspect * bottom;
+    const right = aspect * top;
     this.frustum(left, right, bottom, top, zNear, zFar);
   }
 
@@ -712,33 +705,35 @@ class Matrix4 {
     upz: number
   ) {
     if (typeof eyez == "object" && "length" in eyez) {
-      var t = eyez;
+      let t = eyez as ArrayLike<number>;
       upx = t[0];
       upy = t[1];
       upz = t[2];
-      t = eyey;
+      t = eyey as unknown as ArrayLike<number>;
       centerx = t[0];
       centery = t[1];
       centerz = t[2];
-      t = eyex;
+      t = eyex as unknown as ArrayLike<number>;
       eyex = t[0];
       eyey = t[1];
       eyez = t[2];
     }
-    var matrix = new Matrix4();
-    var zx = eyex - centerx;
-    var zy = eyey - centery;
-    var zz = eyez - centerz;
-    var mag = Math.sqrt(zx * zx + zy * zy + zz * zz);
+    const matrix = new Matrix4();
+    let zx = eyex - centerx;
+    let zy = eyey - centery;
+    let zz = eyez - centerz;
+    let mag = Math.sqrt(zx * zx + zy * zy + zz * zz);
     if (mag) {
       zx /= mag;
       zy /= mag;
       zz /= mag;
     }
-    var yx = upx;
-    var yy = upy;
-    var yz = upz;
-    var xx, xy, xz;
+    let yx = upx;
+    let yy = upy;
+    let yz = upz;
+    let xx;
+    let xy;
+    let xz;
     xx = yy * zz - yz * zy;
     xy = -yx * zz + yz * zx;
     xz = yx * zy - yy * zx;
@@ -785,17 +780,16 @@ class Matrix4 {
     _perspective: number[]
   ) {
     if (this.$matrix.m44 == 0) return false;
-    var translate, rotate, scale, skew, perspective;
-    var translate =
+    const translate =
       _translate == undefined || !("length" in _translate) ? new Vector3() : _translate;
-    var rotate = _rotate == undefined || !("length" in _rotate) ? new Vector3() : _rotate;
-    var scale = _scale == undefined || !("length" in _scale) ? new Vector3() : _scale;
-    var skew = _skew == undefined || !("length" in _skew) ? new Vector3() : _skew;
-    var perspective =
+    const rotate = _rotate == undefined || !("length" in _rotate) ? new Vector3() : _rotate;
+    const scale = _scale == undefined || !("length" in _scale) ? new Vector3() : _scale;
+    const skew = _skew == undefined || !("length" in _skew) ? new Vector3() : _skew;
+    const perspective =
       _perspective == undefined || !("length" in _perspective) ? new Array(4) : _perspective;
-    var matrix = new Matrix4(this);
+    const matrix = new Matrix4(this);
     matrix.divide(matrix.$matrix.m44);
-    var perspectiveMatrix = new Matrix4(matrix);
+    const perspectiveMatrix = new Matrix4(matrix);
     perspectiveMatrix.$matrix.m14 = 0;
     perspectiveMatrix.$matrix.m24 = 0;
     perspectiveMatrix.$matrix.m34 = 0;
@@ -803,18 +797,18 @@ class Matrix4 {
     if (perspectiveMatrix._determinant4x4() == 0) return false;
 
     if (matrix.$matrix.m14 != 0 || matrix.$matrix.m24 != 0 || matrix.$matrix.m34 != 0) {
-      var rightHandSide = [
+      const rightHandSide = [
         matrix.$matrix.m14,
         matrix.$matrix.m24,
         matrix.$matrix.m34,
         matrix.$matrix.m44,
       ];
-      var inversePerspectiveMatrix = new Matrix4(perspectiveMatrix);
+      const inversePerspectiveMatrix = new Matrix4(perspectiveMatrix);
       inversePerspectiveMatrix.invert();
-      var transposedInversePerspectiveMatrix = new Matrix4(inversePerspectiveMatrix);
+      const transposedInversePerspectiveMatrix = new Matrix4(inversePerspectiveMatrix);
       transposedInversePerspectiveMatrix.transpose();
 
-      var v4 = new Vector3(rightHandSide);
+      const v4 = new Vector3(rightHandSide);
       v4.multVecMatrix(transposedInversePerspectiveMatrix);
 
       perspective[0] = v4[0];
@@ -834,9 +828,9 @@ class Matrix4 {
     matrix.$matrix.m42 = 0;
     translate[2] = matrix.$matrix.m43;
     matrix.$matrix.m43 = 0;
-    var row0 = new Vector3([matrix.$matrix.m11, matrix.$matrix.m12, matrix.$matrix.m13]);
-    var row1 = new Vector3([matrix.$matrix.m21, matrix.$matrix.m22, matrix.$matrix.m23]);
-    var row2 = new Vector3([matrix.$matrix.m31, matrix.$matrix.m32, matrix.$matrix.m33]);
+    const row0 = new Vector3([matrix.$matrix.m11, matrix.$matrix.m12, matrix.$matrix.m13]);
+    const row1 = new Vector3([matrix.$matrix.m21, matrix.$matrix.m22, matrix.$matrix.m23]);
+    const row2 = new Vector3([matrix.$matrix.m31, matrix.$matrix.m32, matrix.$matrix.m33]);
     scale[0] = row0.vectorLength();
     row0.divide(scale[0]);
     skew[0] = row0.dot(row1);
@@ -852,10 +846,10 @@ class Matrix4 {
     row2.divide(scale[2]);
     skew[1] /= scale[2];
     skew[2] /= scale[2];
-    var pdum3 = new Vector3(row1);
+    const pdum3 = new Vector3(row1);
     pdum3.cross(row2);
     if (row0.dot(pdum3) < 0) {
-      for (var i = 0; i < 3; i++) {
+      for (let i = 0; i < 3; i++) {
         scale[i] *= -1;
         row0[i] *= -1;
         row1[i] *= -1;
@@ -870,7 +864,7 @@ class Matrix4 {
       rotate[0] = Math.atan2(-row2[0], row1[1]);
       rotate[2] = 0;
     }
-    var rad2deg = 180 / Math.PI;
+    const rad2deg = 180 / Math.PI;
     rotate[0] *= rad2deg;
     rotate[1] *= rad2deg;
     rotate[2] *= rad2deg;
@@ -900,22 +894,22 @@ class Matrix4 {
   }
 
   _determinant4x4() {
-    var a1 = this.$matrix.m11;
-    var b1 = this.$matrix.m12;
-    var c1 = this.$matrix.m13;
-    var d1 = this.$matrix.m14;
-    var a2 = this.$matrix.m21;
-    var b2 = this.$matrix.m22;
-    var c2 = this.$matrix.m23;
-    var d2 = this.$matrix.m24;
-    var a3 = this.$matrix.m31;
-    var b3 = this.$matrix.m32;
-    var c3 = this.$matrix.m33;
-    var d3 = this.$matrix.m34;
-    var a4 = this.$matrix.m41;
-    var b4 = this.$matrix.m42;
-    var c4 = this.$matrix.m43;
-    var d4 = this.$matrix.m44;
+    const a1 = this.$matrix.m11;
+    const b1 = this.$matrix.m12;
+    const c1 = this.$matrix.m13;
+    const d1 = this.$matrix.m14;
+    const a2 = this.$matrix.m21;
+    const b2 = this.$matrix.m22;
+    const c2 = this.$matrix.m23;
+    const d2 = this.$matrix.m24;
+    const a3 = this.$matrix.m31;
+    const b3 = this.$matrix.m32;
+    const c3 = this.$matrix.m33;
+    const d3 = this.$matrix.m34;
+    const a4 = this.$matrix.m41;
+    const b4 = this.$matrix.m42;
+    const c4 = this.$matrix.m43;
+    const d4 = this.$matrix.m44;
     return (
       a1 * this._determinant3x3(b2, b3, b4, c2, c3, c4, d2, d3, d4) -
       b1 * this._determinant3x3(a2, a3, a4, c2, c3, c4, d2, d3, d4) +
@@ -925,22 +919,22 @@ class Matrix4 {
   }
 
   _makeAdjoint() {
-    var a1 = this.$matrix.m11;
-    var b1 = this.$matrix.m12;
-    var c1 = this.$matrix.m13;
-    var d1 = this.$matrix.m14;
-    var a2 = this.$matrix.m21;
-    var b2 = this.$matrix.m22;
-    var c2 = this.$matrix.m23;
-    var d2 = this.$matrix.m24;
-    var a3 = this.$matrix.m31;
-    var b3 = this.$matrix.m32;
-    var c3 = this.$matrix.m33;
-    var d3 = this.$matrix.m34;
-    var a4 = this.$matrix.m41;
-    var b4 = this.$matrix.m42;
-    var c4 = this.$matrix.m43;
-    var d4 = this.$matrix.m44;
+    const a1 = this.$matrix.m11;
+    const b1 = this.$matrix.m12;
+    const c1 = this.$matrix.m13;
+    const d1 = this.$matrix.m14;
+    const a2 = this.$matrix.m21;
+    const b2 = this.$matrix.m22;
+    const c2 = this.$matrix.m23;
+    const d2 = this.$matrix.m24;
+    const a3 = this.$matrix.m31;
+    const b3 = this.$matrix.m32;
+    const c3 = this.$matrix.m33;
+    const d3 = this.$matrix.m34;
+    const a4 = this.$matrix.m41;
+    const b4 = this.$matrix.m42;
+    const c4 = this.$matrix.m43;
+    const d4 = this.$matrix.m44;
     this.$matrix.m11 = this._determinant3x3(b2, b3, b4, c2, c3, c4, d2, d3, d4);
     this.$matrix.m21 = -this._determinant3x3(a2, a3, a4, c2, c3, c4, d2, d3, d4);
     this.$matrix.m31 = this._determinant3x3(a2, a3, a4, b2, b3, b4, d2, d3, d4);
@@ -962,11 +956,11 @@ class Matrix4 {
 util.registerClass(Matrix4);
 
 function make_norm_safe_dot(cls: typeof BaseVector) {
-  var _dot = cls.prototype.dot;
+  const _dot = cls.prototype.dot;
 
   cls.prototype._dot = _dot;
   cls.prototype.dot = function (b) {
-    var ret = _dot.call(this, b);
+    const ret = _dot.call(this, b);
 
     if (ret >= 1.0 - DOT_NORM_SNAP_LIMIT && ret <= 1.0 + DOT_NORM_SNAP_LIMIT) return 1.0;
     if (ret >= -1.0 - DOT_NORM_SNAP_LIMIT && ret <= -1.0 + DOT_NORM_SNAP_LIMIT) return -1.0;
@@ -1023,7 +1017,7 @@ class BaseVector {
   }
 
   *[Symbol.iterator](): Generator<number> {
-    for (var i = 0; i < this.length; i++) yield this[i];
+    for (let i = 0; i < this.length; i++) yield this[i];
   }
 
   load(data: ArrayLike<number>): this {
@@ -1035,7 +1029,7 @@ class BaseVector {
   }
 
   normalize(): this {
-    var l = this.vectorLength();
+    const l = this.vectorLength();
     if (l > 0.00000001) {
       this.mulScalar(1.0 / l);
     }
@@ -1046,14 +1040,15 @@ class BaseVector {
   static inherit(cls: typeof BaseVector, vectorsize: number) {
     make_norm_safe_dot(cls);
 
+     
     var f;
-    var vectorDotDistance = "f = function vectorDistance(b) {\n";
-    for (var i = 0; i < vectorsize; i++) {
+    let vectorDotDistance = "f = function vectorDistance(b) {\n";
+    for (let i = 0; i < vectorsize; i++) {
       vectorDotDistance += "var d" + i + " = this[" + i + "]-b[" + i + "];\n";
     }
 
     vectorDotDistance += "return (";
-    for (var i = 0; i < vectorsize; i++) {
+    for (let i = 0; i < vectorsize; i++) {
       if (i > 0) vectorDotDistance += " + ";
       vectorDotDistance += "d" + i + "*d" + i;
     }
@@ -1061,14 +1056,13 @@ class BaseVector {
     vectorDotDistance += "};";
     cls.prototype.vectorDotDistance = eval(vectorDotDistance);
 
-    var f;
-    var vectorDistance = "f = function vectorDistance(b) {\n";
-    for (var i = 0; i < vectorsize; i++) {
+    let vectorDistance = "f = function vectorDistance(b) {\n";
+    for (let i = 0; i < vectorsize; i++) {
       vectorDistance += "var d" + i + " = this[" + i + "]-b[" + i + "];\n";
     }
 
     vectorDistance += "return sqrt(";
-    for (var i = 0; i < vectorsize; i++) {
+    for (let i = 0; i < vectorsize; i++) {
       if (i > 0) vectorDistance += " + ";
       vectorDistance += "d" + i + "*d" + i;
     }
@@ -1076,14 +1070,12 @@ class BaseVector {
     vectorDistance += "};";
     cls.prototype.vectorDistance = eval(vectorDistance);
 
-    for (var k in basic_funcs) {
-      var func = basic_funcs[k];
-      var args = func[0];
-      var line = func[1];
-      var f;
-
-      var code = "f = function " + k + "(";
-      for (var i = 0; i < args.length; i++) {
+    for (const k in basic_funcs) {
+      const func = basic_funcs[k];
+      const args = func[0];
+      let line = func[1];
+      let code = "f = function " + k + "(";
+      for (let i = 0; i < args.length; i++) {
         if (i > 0) code += ", ";
 
         line = line.replace(args[i], args[i].toLowerCase());
@@ -1091,8 +1083,8 @@ class BaseVector {
       }
       code += ") {\n";
 
-      for (var i = 0; i < vectorsize; i++) {
-        var line2 = line.replace(/X/g, "" + i);
+      for (let i = 0; i < vectorsize; i++) {
+        const line2 = line.replace(/X/g, "" + i);
         code += "    this[" + i + "] = " + line2 + "\n";
       }
 
@@ -1100,9 +1092,9 @@ class BaseVector {
       code += "}\n";
 
       //console.log(code);
-      var f = eval(code);
+      f = eval(code);
 
-      cls.prototype[k] = f;
+      cls.prototype[k as any] = f;
       //console.log(k, f);
     }
   }
@@ -1140,10 +1132,10 @@ class Vector4 extends BaseVector {
     return this[0] * b[0] + this[1] * b[1] + this[2] * b[2] + this[3] * b[3];
   }
 
-  mulVecQuat(q: ArrayLike<number>): this {
-    var t0 = -this[1] * this[0] - this[2] * this[1] - this[3] * this[2];
-    var t1 = this[0] * this[0] + this[2] * this[2] - this[3] * this[1];
-    var t2 = this[0] * this[1] + this[3] * this[0] - this[1] * this[2];
+  mulVecQuat(_q: ArrayLike<number>): this {
+    const t0 = -this[1] * this[0] - this[2] * this[1] - this[3] * this[2];
+    let t1 = this[0] * this[0] + this[2] * this[2] - this[3] * this[1];
+    let t2 = this[0] * this[1] + this[3] * this[0] - this[1] * this[2];
     this[2] = this[0] * this[2] + this[1] * this[1] - this[2] * this[0];
     this[0] = t1;
     this[1] = t2;
@@ -1157,10 +1149,10 @@ class Vector4 extends BaseVector {
   }
 
   multVecMatrix(matrix: Matrix4): number {
-    var x = this[0];
-    var y = this[1];
-    var z = this[2];
-    var w = this[3];
+    const x = this[0];
+    const y = this[1];
+    const z = this[2];
+    const w = this[3];
     this[0] =
       matrix.$matrix.m41 +
       x * matrix.$matrix.m11 +
@@ -1188,9 +1180,9 @@ class Vector4 extends BaseVector {
   }
 
   cross(v: ArrayLike<number>): this {
-    var x = this[1] * v[2] - this[2] * v[1];
-    var y = this[2] * v[0] - this[0] * v[2];
-    var z = this[0] * v[1] - this[1] * v[0];
+    const x = this[1] * v[2] - this[2] * v[1];
+    const y = this[2] * v[0] - this[0] * v[2];
+    const z = this[0] * v[1] - this[1] * v[0];
 
     this[0] = x;
     this[1] = y;
@@ -1199,9 +1191,9 @@ class Vector4 extends BaseVector {
     return this;
   }
 
-  preNormalizedAngle(v2: ArrayLike<number>): number {
+  preNormalizedAngle(v2: this): number {
     if (this.dot(v2) < 0.0) {
-      var vec = new Vector4();
+      const vec = new Vector4();
       vec[0] = -v2[0];
       vec[1] = -v2[1];
       vec[2] = -v2[2];
@@ -1212,8 +1204,14 @@ class Vector4 extends BaseVector {
 }
 util.registerClass(Vector4);
 
-var _v3nd_n1_normalizedDot: Vector3, _v3nd_n2_normalizedDot: Vector3;
-var _v3nd4_n1_normalizedDot4: Vector3, _v3nd4_n2_normalizedDot4: Vector3;
+ 
+let _v3nd_n1_normalizedDot: Vector3;
+ 
+let _v3nd_n2_normalizedDot: Vector3;
+ 
+let _v3nd4_n1_normalizedDot4: Vector3;
+ 
+let _v3nd4_n2_normalizedDot4: Vector3;
 
 class Vector3 extends BaseVector {
   constructor(data?: ArrayLike<number>) {
@@ -1270,16 +1268,16 @@ class Vector3 extends BaseVector {
     if (ignore_w == undefined) {
       ignore_w = false;
     }
-    var x = this[0];
-    var y = this[1];
-    var z = this[2];
+    const x = this[0];
+    const y = this[1];
+    const z = this[2];
     this[0] =
       matrix.$matrix.m41 + x * matrix.$matrix.m11 + y * matrix.$matrix.m21 + z * matrix.$matrix.m31;
     this[1] =
       matrix.$matrix.m42 + x * matrix.$matrix.m12 + y * matrix.$matrix.m22 + z * matrix.$matrix.m32;
     this[2] =
       matrix.$matrix.m43 + x * matrix.$matrix.m13 + y * matrix.$matrix.m23 + z * matrix.$matrix.m33;
-    var w =
+    const w =
       matrix.$matrix.m44 + x * matrix.$matrix.m14 + y * matrix.$matrix.m24 + z * matrix.$matrix.m34;
     if (!ignore_w && w != 1 && w != 0 && matrix.isPersp) {
       this[0] /= w;
@@ -1290,9 +1288,9 @@ class Vector3 extends BaseVector {
   }
 
   cross(v: ArrayLike<number>): this {
-    var x = this[1] * v[2] - this[2] * v[1];
-    var y = this[2] * v[0] - this[0] * v[2];
-    var z = this[0] * v[1] - this[1] * v[0];
+    const x = this[1] * v[2] - this[2] * v[1];
+    const y = this[2] * v[0] - this[0] * v[2];
+    const z = this[0] * v[1] - this[1] * v[0];
 
     this[0] = x;
     this[1] = y;
@@ -1303,8 +1301,8 @@ class Vector3 extends BaseVector {
 
   //axis is optional, 0
   rot2d(A: number, axis?: number): this {
-    var x = this[0];
-    var y = this[1];
+    const x = this[0];
+    const y = this[1];
 
     if (axis == 1) {
       this[0] = x * cos(A) + y * sin(A);
@@ -1317,9 +1315,9 @@ class Vector3 extends BaseVector {
     return this;
   }
 
-  preNormalizedAngle(v2: ArrayLike<number>): number {
+  preNormalizedAngle(v2: this): number {
     if (this.dot(v2) < 0.0) {
-      var vec = new Vector3();
+      const vec = new Vector3();
       vec[0] = -v2[0];
       vec[1] = -v2[1];
       vec[2] = -v2[2];
@@ -1356,8 +1354,8 @@ class Vector2 extends BaseVector {
 
   //axis is optional, 0
   rot2d(A: number, axis?: number): this {
-    var x = this[0];
-    var y = this[1];
+    const x = this[0];
+    const y = this[1];
 
     if (axis == 1) {
       this[0] = x * cos(A) + y * sin(A);
@@ -1375,9 +1373,9 @@ class Vector2 extends BaseVector {
   }
 
   mulVecQuat(q: ArrayLike<number>): this {
-    var t0 = -this[1] * this[0] - this[2] * this[1] - this[3] * this[2];
-    var t1 = this[0] * this[0] + this[2] * this[2] - this[3] * this[1];
-    var t2 = this[0] * this[1] + this[3] * this[0] - this[1] * this[2];
+    const t0 = -this[1] * this[0] - this[2] * this[1] - this[3] * this[2];
+    let t1 = this[0] * this[0] + this[2] * this[2] - this[3] * this[1];
+    let t2 = this[0] * this[1] + this[3] * this[0] - this[1] * this[2];
     this[2] = this[0] * this[2] + this[1] * this[1] - this[2] * this[0];
     this[0] = t1;
     this[1] = t2;
@@ -1392,7 +1390,7 @@ class Vector2 extends BaseVector {
 }
 util.registerClass(Vector2);
 
-var Quat = class Quat extends Vector4 {
+const Quat = class Quat extends Vector4 {
   makeUnitQuat() {
     this[0] = 1.0;
     this[1] = this[2] = this[3] = 0.0;
@@ -1403,9 +1401,9 @@ var Quat = class Quat extends Vector4 {
   }
 
   mulQuat(qt) {
-    var a = this[0] * qt[0] - this[1] * qt[1] - this[2] * qt[2] - this[3] * qt[3];
-    var b = this[0] * qt[1] + this[1] * qt[0] + this[2] * qt[3] - this[3] * qt[2];
-    var c = this[0] * qt[2] + this[2] * qt[0] + this[3] * qt[1] - this[1] * qt[3];
+    const a = this[0] * qt[0] - this[1] * qt[1] - this[2] * qt[2] - this[3] * qt[3];
+    const b = this[0] * qt[1] + this[1] * qt[0] + this[2] * qt[3] - this[3] * qt[2];
+    const c = this[0] * qt[2] + this[2] * qt[0] + this[3] * qt[1] - this[1] * qt[3];
     this[3] = this[0] * qt[3] + this[3] * qt[0] + this[1] * qt[2] - this[2] * qt[1];
     this[0] = a;
     this[1] = b;
@@ -1423,7 +1421,7 @@ var Quat = class Quat extends Vector4 {
   }
 
   invert() {
-    var f = this.dot(this);
+    const f = this.dot(this);
 
     if (f == 0.0) return;
 
@@ -1432,7 +1430,7 @@ var Quat = class Quat extends Vector4 {
   }
 
   sub(q2) {
-    var nq2 = new Quat();
+    const nq2 = new Quat();
 
     nq2[0] = -q2[0];
     nq2[1] = q2[1];
@@ -1443,13 +1441,13 @@ var Quat = class Quat extends Vector4 {
   }
 
   mulScalarWithFactor(fac) {
-    var angle = fac * bounded_acos(this[0]);
-    var co = Math.cos(angle);
-    var si = Math.sin(angle);
+    const angle = fac * bounded_acos(this[0]);
+    const co = Math.cos(angle);
+    const si = Math.sin(angle);
 
     this[0] = co;
 
-    var last3 = Vector3([this[1], this[2], this[3]]);
+    const last3 = Vector3([this[1], this[2], this[3]]);
     last3.normalize();
     last3.mulScalar(si);
     this[1] = last3[0];
@@ -1459,20 +1457,20 @@ var Quat = class Quat extends Vector4 {
   }
 
   toMatrix() {
-    var m = new Matrix4();
-    var q0 = M_SQRT2 * this[0];
-    var q1 = M_SQRT2 * this[1];
-    var q2 = M_SQRT2 * this[2];
-    var q3 = M_SQRT2 * this[3];
-    var qda = q0 * q1;
-    var qdb = q0 * q2;
-    var qdc = q0 * q3;
-    var qaa = q1 * q1;
-    var qab = q1 * q2;
-    var qac = q1 * q3;
-    var qbb = q2 * q2;
-    var qbc = q2 * q3;
-    var qcc = q3 * q3;
+    const m = new Matrix4();
+    const q0 = M_SQRT2 * this[0];
+    const q1 = M_SQRT2 * this[1];
+    const q2 = M_SQRT2 * this[2];
+    const q3 = M_SQRT2 * this[3];
+    const qda = q0 * q1;
+    const qdb = q0 * q2;
+    const qdc = q0 * q3;
+    const qaa = q1 * q1;
+    const qab = q1 * q2;
+    const qac = q1 * q3;
+    const qbb = q2 * q2;
+    const qbc = q2 * q3;
+    const qcc = q3 * q3;
     m.$matrix.m11 = 1.0 - qbb - qcc;
     m.$matrix.m12 = qdc + qab;
     m.$matrix.m13 = -qdb + qac;
@@ -1492,14 +1490,14 @@ var Quat = class Quat extends Vector4 {
   }
 
   matrixToQuat(wmat) {
-    var mat = new Matrix4(wmat);
+    const mat = new Matrix4(wmat);
 
     mat.$matrix.m41 = mat.$matrix.m42 = mat.$matrix.m43 = 0;
     mat.$matrix.m44 = 1.0;
 
-    var r1 = new Vector3([mat.$matrix.m11, mat.$matrix.m12, mat.$matrix.m13]);
-    var r2 = new Vector3([mat.$matrix.m21, mat.$matrix.m22, mat.$matrix.m23]);
-    var r3 = new Vector3([mat.$matrix.m31, mat.$matrix.m32, mat.$matrix.m33]);
+    const r1 = new Vector3([mat.$matrix.m11, mat.$matrix.m12, mat.$matrix.m13]);
+    const r2 = new Vector3([mat.$matrix.m21, mat.$matrix.m22, mat.$matrix.m23]);
+    const r3 = new Vector3([mat.$matrix.m31, mat.$matrix.m32, mat.$matrix.m33]);
 
     r1.normalize();
     r2.normalize();
@@ -1514,8 +1512,8 @@ var Quat = class Quat extends Vector4 {
     mat.$matrix.m31 = r3[0];
     mat.$matrix.m32 = r3[1];
     mat.$matrix.m33 = r3[2];
-    var tr = 0.25 * (1.0 + mat.$matrix.m11 + mat.$matrix.m22 + mat.$matrix.m33);
-    var s = 0;
+    const tr = 0.25 * (1.0 + mat.$matrix.m11 + mat.$matrix.m22 + mat.$matrix.m33);
+    let s = 0;
     if (tr > FLT_EPSILON) {
       s = Math.sqrt(tr);
       this[0] = s;
@@ -1551,7 +1549,7 @@ var Quat = class Quat extends Vector4 {
   }
 
   normalize() {
-    var len = Math.sqrt(this.dot(this));
+    const len = Math.sqrt(this.dot(this));
 
     if (len != 0.0) {
       this.mulScalar(1.0 / len);
@@ -1563,10 +1561,10 @@ var Quat = class Quat extends Vector4 {
   }
 
   axisAngleToQuat(axis, angle) {
-    var nor = new Vector3(axis);
+    const nor = new Vector3(axis);
     if (nor.normalize() != 0.0) {
-      var phi = angle / 2.0;
-      var si = Math.sin(phi);
+      const phi = angle / 2.0;
+      const si = Math.sin(phi);
       this[0] = Math.cos(phi);
       this[1] = nor[0] * si;
       this[2] = nor[1] * si;
@@ -1581,15 +1579,15 @@ var Quat = class Quat extends Vector4 {
     v2 = new Vector3(v2);
     v1.normalize();
     v2.normalize();
-    var axis = new Vector3(v1);
+    const axis = new Vector3(v1);
     axis.cross(v2);
-    var angle = v1.preNormalizedAngle(v2);
+    const angle = v1.preNormalizedAngle(v2);
     this.axisAngleToQuat(axis, angle);
   }
 
   quatInterp(quat2, t) {
-    var quat = new Quat();
-    var cosom = this[0] * quat2[0] + this[1] * quat2[1] + this[2] * quat2[2] + this[3] * quat2[3];
+    const quat = new Quat();
+    let cosom = this[0] * quat2[0] + this[1] * quat2[1] + this[2] * quat2[2] + this[3] * quat2[3];
     if (cosom < 0.0) {
       cosom = -cosom;
       quat[0] = -this[0];
@@ -1602,7 +1600,10 @@ var Quat = class Quat extends Vector4 {
       quat[2] = this[2];
       quat[3] = this[3];
     }
-    var omega, sinom, sc1, sc2;
+    let omega;
+    let sinom;
+    let sc1;
+    let sc2;
     if (1.0 - cosom > 0.0001) {
       omega = Math.acos(cosom);
       sinom = Math.sin(omega);

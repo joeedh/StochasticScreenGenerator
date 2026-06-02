@@ -2,24 +2,19 @@ import * as util from "./util.js";
 import * as vectormath from "./vectormath.js";
 import * as cconst from "./const.js";
 import report from "./report.js";
-var Class = util.Class;
-
-var TWOPI = Math.PI * 2.0;
-
-var FFX = 0,
-  FFY = 1,
-  FTOT = 2;
-
-var calc_fxfy_ret = new util.cachering(function () {
+const Class = util.Class;
+const TWOPI = Math.PI * 2.0;
+const FFX = 0;
+const FFY = 1;
+const FTOT = 2;
+const calc_fxfy_ret = new util.cachering(function () {
   return [0, 0];
 }, 64);
-
-var _sin_table = (function () {
-  var steps = 32768;
-  var table = new Float64Array(steps);
-
-  var t = 0,
-    dt = (2 * Math.PI) / (steps - 1);
+const _sin_table = (function () {
+  const steps = 32768;
+  const table = new Float64Array(steps);
+  let t = 0;
+  const dt = (2 * Math.PI) / (steps - 1);
 
   console.log("building sin table approximation. . .");
 
@@ -27,9 +22,9 @@ var _sin_table = (function () {
     table[i] = Math.sin(t);
   }
 
-  var TWOPI = Math.PI * 2.0;
-  var ONETWOPI = 1.0 / TWOPI;
-  var PIOVER2 = Math.PI / 2.0;
+  const TWOPI = Math.PI * 2.0;
+  const ONETWOPI = 1.0 / TWOPI;
+  const PIOVER2 = Math.PI / 2.0;
 
   return {
     sin: function (s) {
@@ -50,7 +45,7 @@ var _sin_table = (function () {
     },
 
     test: function () {
-      for (var i = -32; i < 32; i++) {
+      for (let i = -32; i < 32; i++) {
         console.log(Math.sin(i * 0.2).toFixed(4), this.sin(i * 0.2).toFixed(4));
       }
     },
@@ -119,7 +114,7 @@ class FFT {
     this.jittab = [];
 
     this.rand.seed(0);
-    for (var i = 0; i < 128; i++) {
+    for (let i = 0; i < 128; i++) {
       this.jittab.push(this.rand.random());
     }
 
@@ -128,22 +123,20 @@ class FFT {
 
   remove_points(ps: number[], i1: number, i2: number, idxoff: number) {
     idxoff = idxoff == undefined ? 0 : idxoff;
-    var size = this.size,
-      fft = this.fft;
+    const size = this.size;
+    const fft = this.fft;
 
-    for (var pi = i1; pi < i2; pi++) {
-      var key = "" + (pi + idxoff);
+    for (let pi = i1; pi < i2; pi++) {
+      const key = "" + (pi + idxoff);
+      const px = this.fft_pointcachefx.get(key);
+      const py = this.fft_pointcachefy.get(key);
 
-      var px = this.fft_pointcachefx.get(key);
-      var py = this.fft_pointcachefy.get(key);
-
-      for (var i = 0; i < size * size; i++) {
-        var ifx = i % size,
-          ify = ~~(i / size);
-        var ret = this.calc_fxfy(px, py, ifx, ify);
-
-        var fx = ret[0],
-          fy = ret[1];
+      for (let i = 0; i < size * size; i++) {
+        const ifx = i % size;
+        const ify = ~~(i / size);
+        const ret = this.calc_fxfy(px, py, ifx, ify);
+        const fx = ret[0];
+        const fy = ret[1];
 
         if (isNaN(fx) || isNaN(fy)) {
           throw new Error("nan " + fx + ", " + fy + ".");
@@ -159,36 +152,35 @@ class FFT {
   //if image is undefined, it will create and return one
   //image MUST match dimensions of fft
   raster(image: ImageData): ImageData {
-    var fft = this.fft,
-      size = this.size,
-      totpoint = this.totpoint;
+    const fft = this.fft;
+    const size = this.size;
+    const totpoint = this.totpoint;
 
     if (image == undefined) {
       image = new ImageData(this.size, this.size);
       image.data[0] = image.data[1] = image.data[2] = 0;
       image.data[3] = 255;
 
-      var iview = new Int32Array(image.data.buffer);
+      const iview = new Int32Array(image.data.buffer);
       iview.fill(iview[0], 0, iview.length);
     }
 
-    var idata = image.data;
+    const idata = image.data;
 
     if (this.totpoint == 0) {
       report("Warning: no points in FFT");
       return image;
     }
 
-    var min = 1e17,
-      max = -1e17;
-    var average = 0.0;
-    var mi = 0;
+    let min = 1e17;
+    let max = -1e17;
+    let average = 0.0;
+    let mi = 0;
 
     for (var i = 0; i < fft.length; i += FTOT) {
-      var fx = fft[i + FFX],
-        fy = fft[i + FFY];
-
-      var p = fx * fx + fy * fy;
+      const fx = fft[i + FFX];
+      const fy = fft[i + FFY];
+      let p = fx * fx + fy * fy;
       p /= totpoint;
 
       average += p;
@@ -217,14 +209,12 @@ class FFT {
     }
 
     for (var i = 0; i < size * size; i++) {
-      var x = i % size,
-        y = ~~(i / size);
-      var idx = (y * size + x) * FTOT;
-
-      var fx = fft[idx + FFX],
-        fy = fft[idx + FFY];
-
-      var periodogram = fx * fx + fy * fy;
+      const x = i % size;
+      const y = ~~(i / size);
+      let idx = (y * size + x) * FTOT;
+      const fx = fft[idx + FFX];
+      const fy = fft[idx + FFY];
+      let periodogram = fx * fx + fy * fy;
       periodogram /= totpoint;
       //periodogram = (periodogram - min) / (max - min);
 
@@ -235,7 +225,7 @@ class FFT {
 
       periodogram *= 0.5;
 
-      var f = ~~(periodogram * 255);
+      const f = ~~(periodogram * 255);
 
       idx = (y * image.width + x) * 4;
       idata[idx] = idata[idx + 1] = idata[idx + 2] = ~~f;
@@ -248,21 +238,20 @@ class FFT {
   eval_radial(t: number): number {
     if (this.radial == undefined) return;
 
-    var ri = ~~(t * this.radial.average.length * 0.99999999);
-    var tot = this.radial.totals[ri];
-
-    var avg = this.radial.average,
-      totals = this.radial.totals;
+    const ri = ~~(t * this.radial.average.length * 0.99999999);
+    const tot = this.radial.totals[ri];
+    const avg = this.radial.average;
+    const totals = this.radial.totals;
 
     if (tot == 0) {
-      var si = ri;
+      let si = ri;
       while (si >= 0 && totals[si] == 0) {
         si--;
       }
 
       if (si < 0) return -1;
 
-      var ei = ri;
+      let ei = ri;
       while (ei < totals.length && totals[ei] == 0) {
         ei++;
       }
@@ -270,9 +259,8 @@ class FFT {
       if (ei == totals.length) return avg[si] / totals[si];
 
       var t = (ri - si) / (ei - si);
-
-      var a = avg[si] / totals[si];
-      var b = avg[ei] / totals[ei];
+      const a = avg[si] / totals[si];
+      const b = avg[ei] / totals[ei];
 
       return a + (b - a) * (1.0 - t);
     }
@@ -282,40 +270,39 @@ class FFT {
   }
 
   calc_radial() {
-    var totpoint = this.totpoint;
+    const totpoint = this.totpoint;
 
     if (totpoint == 0) return;
 
-    var average = new Float64Array(~~(this.size / 7));
-    var totals = new Float64Array(average.length);
+    const average = new Float64Array(~~(this.size / 7));
+    const totals = new Float64Array(average.length);
 
     average.fill(0, 0, average.length);
     totals.fill(0, 0, totals.length);
 
-    var fft = this.fft,
-      size = this.size;
-    for (var si = 0; si < fft.length; si += FTOT) {
-      var x = si % size,
-        y = ~~(si / size);
+    const fft = this.fft;
+    const size = this.size;
+    for (let si = 0; si < fft.length; si += FTOT) {
+      let x = si % size;
+      let y = ~~(si / size);
 
       x -= size * 0.5;
       y -= size * 0.5;
 
-      var r = x * x + y * y;
+      let r = x * x + y * y;
       r = r != 0.0 ? Math.sqrt(r) : 0.0;
 
-      var th = Math.atan2(y, x);
+      const th = Math.atan2(y, x);
 
       r /= size;
       if (r > 1.0) {
         continue;
       }
 
-      var fx = fft[si],
-        fy = fft[si + 1];
-      var p = (fx * fx + fy * fy) / totpoint;
-
-      var ri = ~~(r * average.length * 0.99999);
+      const fx = fft[si];
+      const fy = fft[si + 1];
+      const p = (fx * fx + fy * fy) / totpoint;
+      const ri = ~~(r * average.length * 0.99999);
 
       average[ri] += p;
       totals[ri]++;
@@ -330,26 +317,25 @@ class FFT {
   draw(g: CanvasRenderingContext2D, fftx: number, ffty: number, image: ImageData) {
     g.putImageData(image, fftx, ffty);
 
-    var steps = 32;
-    var t = 0,
-      dt = 1.0 / (steps - 1);
-
-    var h = 40;
-    var y = ffty + image.height + h + 2;
+    const steps = 32;
+    let t = 0;
+    const dt = 1.0 / (steps - 1);
+    const h = 40;
+    const y = ffty + image.height + h + 2;
 
     g.strokeStyle = "black";
     g.beginPath();
 
-    var first = 1;
+    let first = 1;
 
-    for (var i = 0; i < steps; i++, t += dt) {
-      var f = this.eval_radial(t);
+    for (let i = 0; i < steps; i++, t += dt) {
+      let f = this.eval_radial(t);
 
       //if (f < 0) continue; //fft wants us to skip this t value
       f = 1.0 - f;
 
-      var x2 = fftx + i * 3;
-      var y2 = y + f * h;
+      const x2 = fftx + i * 3;
+      const y2 = y + f * h;
       //y2 = y;
 
       if (first) {
@@ -374,25 +360,24 @@ class FFT {
     x = ~~(x * this.size);
     y = ~~(y * this.size);
 
-    var fft = this.fft;
-    var idx = (y * this.size + x) * FTOT;
-    var fx = fft[idx],
-      fy = fft[idx + 1];
+    const fft = this.fft;
+    const idx = (y * this.size + x) * FTOT;
+    const fx = fft[idx];
+    const fy = fft[idx + 1];
 
     return (fx * fx + fy * fy) / this.totpoint;
   }
 
   calc_fxfy(x: number, y: number, ifx: number, ify: number): number[] {
-    var ret = calc_fxfy_ret.next();
-    var size = this.size,
-      fft = this.fft;
-
+    const ret = calc_fxfy_ret.next();
+    const size = this.size;
+    const fft = this.fft;
     //x += Math.random()/this.size;
     //y += Math.random()/this.size;
 
-    var wx = ifx - size * 0.5,
-      wy = ify - size * 0.5;
-    var th = -TWOPI * (wx * x + wy * y);
+    const wx = ifx - size * 0.5;
+    const wy = ify - size * 0.5;
+    const th = -TWOPI * (wx * x + wy * y);
 
     if (isNaN(th)) {
       console.log(ifx, ify, x, y, wx, wy);
@@ -411,52 +396,46 @@ class FFT {
     i1 *= PTOT;
     i2 *= PTOT;
 
-    var size = this.size,
-      fft = this.fft;
-
-    var fxcache = this.fft_pointcachefx;
-    var fycache = this.fft_pointcachefy;
-
-    var fmincache = this.fft_pointcachefy;
-    var fmaxcache = this.fft_pointcachefy;
-
-    var TWOPI = Math.PI * 2.0;
+    const size = this.size;
+    const fft = this.fft;
+    const fxcache = this.fft_pointcachefx;
+    const fycache = this.fft_pointcachefy;
+    const fmincache = this.fft_pointcachefy;
+    const fmaxcache = this.fft_pointcachefy;
+    const TWOPI = Math.PI * 2.0;
     this.totpoint += (i2 - i1) / PTOT;
 
-    var jit = this.jitter,
-      jt = this.jittab;
+    const jit = this.jitter;
+    const jt = this.jittab;
 
-    for (var i = i1; i < i2; i += PTOT) {
-      var x = ps[i] * scale,
-        y = ps[i + 1] * scale;
-      var pi = ~~(i / PTOT);
-
+    for (let i = i1; i < i2; i += PTOT) {
+      let x = ps[i] * scale;
+      let y = ps[i + 1] * scale;
+      const pi = ~~(i / PTOT);
       //purpose of jitter to so we can handle
       //analyizing grid-aligned data, like void and cluster makes
-      var j1 = (i / PTOT) % jt.length;
-      var j2 = (j1 + i / PTOT) % jt.length;
+      const j1 = (i / PTOT) % jt.length;
+      const j2 = (j1 + i / PTOT) % jt.length;
 
       x += (jit * (jt[j1] - 0.5)) / scale / size;
       y += (jit * (jt[j2] - 0.5)) / scale / size;
 
-      var key = "" + (pi + idxoff);
+      const key = "" + (pi + idxoff);
       fxcache.set(key, x);
       fycache.set(key, y);
 
-      for (var si = 0; si < size * size; si++) {
-        var ifx = si % size,
-          ify = ~~(si / size);
-        var fx = 0,
-          fy = 0,
-          wx = ifx - size * 0.5,
-          wy = ify - size * 0.5;
-
+      for (let si = 0; si < size * size; si++) {
+        const ifx = si % size;
+        const ify = ~~(si / size);
+        let fx = 0;
+        let fy = 0;
+        const wx = ifx - size * 0.5;
+        const wy = ify - size * 0.5;
         //x += Math.random()/this.size;
         //y += Math.random()/this.size;
 
-        var th = -TWOPI * (wx * x + wy * y);
-
-        var ret = this.calc_fxfy(x, y, ifx, ify);
+        const th = -TWOPI * (wx * x + wy * y);
+        const ret = this.calc_fxfy(x, y, ifx, ify);
         fx += ret[0];
         fy += ret[1];
 

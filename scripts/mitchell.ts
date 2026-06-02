@@ -4,22 +4,20 @@ import * as sinterface from "./interface.js";
 import type { AppState } from "./app.js";
 import type { UI } from "./ui.js";
 import * as fft from "./fft.js";
-var Class = util.Class;
-var MaskGenerator = sinterface.MaskGenerator;
-
-var CX = 0,
-  CY = 1,
-  CGIDX = 2,
-  CTOT = 3;
-var GDEAD = 0,
-  GCI = 1,
-  GPI = 2,
-  GW = 3,
-  GTOTW = 4,
-  GDIS = 5,
-  GTOT = 6;
-
-let config = {
+const Class = util.Class;
+const MaskGenerator = sinterface.MaskGenerator;
+const CX = 0;
+const CY = 1;
+const CGIDX = 2;
+const CTOT = 3;
+const GDEAD = 0;
+const GCI = 1;
+const GPI = 2;
+const GW = 3;
+const GTOTW = 4;
+const GDIS = 5;
+const GTOT = 6;
+const config = {
   DRAW_CELLS: false,
   DRAW_RADII: false,
   MITCHELL_TOTPOINT_MUL: 0.85,
@@ -57,14 +55,13 @@ let config = {
     eidgen: { _cur: 28 },
   }),
 };
-
-let calcradius = function calcradius(
+const calcradius = function calcradius(
   gen: number,
   maxpoints: number,
   ctx: sinterface.MaskConfig
 ): number {
-  let minr = MITCHELL_RADMUL / Math.sqrt(maxpoints + 1);
-  let maxr = MITCHELL_RADMUL / Math.sqrt(ctx.MITCHELL_GENSTART * maxpoints + 1);
+  const minr = MITCHELL_RADMUL / Math.sqrt(maxpoints + 1);
+  const maxr = MITCHELL_RADMUL / Math.sqrt(ctx.MITCHELL_GENSTART * maxpoints + 1);
 
   let f = 1.0 - gen;
   f = ctx.MITCHELL_RAD_CURVE.evaluate(f);
@@ -81,8 +78,7 @@ let calcradius = function calcradius(
     return r;
     //*/
 };
-
-var MitchellGenerator = class MitchellGenerator extends MaskGenerator {
+const MitchellGenerator = class MitchellGenerator extends MaskGenerator {
   level_r_decay: number;
   level: number;
   _decay: number;
@@ -107,7 +103,7 @@ var MitchellGenerator = class MitchellGenerator extends MaskGenerator {
   }
 
   static build_ui(gui: any): void {
-    let panel2 = gui.panel("Mitchell");
+    const panel2 = gui.panel("Mitchell");
 
     panel2.slider("MITCHELL_FILTERWID", "Filter Width", 2.0, 0.0001, 15.0, 0.001, false, false);
     panel2.slider("MITCHELL_BRIGHTNESS", "Brightness", 2.0, 0.0001, 5.0, 0.001, false, false);
@@ -171,14 +167,14 @@ var MitchellGenerator = class MitchellGenerator extends MaskGenerator {
   draw_grid(g: CanvasRenderingContext2D): void {
     if (!ALIGN_GRID) return;
 
-    var ctx = this.config;
-    var size = this.dimen;
+    const ctx = this.config;
+    const size = this.dimen;
 
     g.strokeStyle = "grey";
 
     g.beginPath();
-    var dx = 1.0 / size;
-    for (var i = 0; i < size; i++) {
+    const dx = 1.0 / size;
+    for (let i = 0; i < size; i++) {
       g.moveTo(i * dx, 0);
       g.lineTo(i * dx, 1);
 
@@ -189,10 +185,10 @@ var MitchellGenerator = class MitchellGenerator extends MaskGenerator {
   }
 
   draw_cells(g: CanvasRenderingContext2D): void {
-    let ps = this.points,
-      cells = this.cells,
-      icellsize = 1.0 / this.cellsize;
-    let cellsize = this.cellsize;
+    const ps = this.points;
+    const cells = this.cells;
+    const icellsize = 1.0 / this.cellsize;
+    const cellsize = this.cellsize;
 
     super.draw(g);
 
@@ -200,12 +196,12 @@ var MitchellGenerator = class MitchellGenerator extends MaskGenerator {
       return;
     }
 
-    let pad = this.cells.length / CTOT < 2048 ? 0.05 / this.dimen : 0.0;
+    const pad = this.cells.length / CTOT < 2048 ? 0.05 / this.dimen : 0.0;
 
     g.beginPath();
     for (let ci = 0; ci < cells.length; ci += CTOT) {
-      let cx = cells[ci],
-        cy = cells[ci + 1];
+      const cx = cells[ci];
+      const cy = cells[ci + 1];
 
       g.rect(cx + pad, cy + pad, icellsize - 2 * pad, icellsize - 2 * pad);
     }
@@ -215,13 +211,12 @@ var MitchellGenerator = class MitchellGenerator extends MaskGenerator {
   }
 
   draw_radii(g: CanvasRenderingContext2D, offx: number = 0, offy: number = 0): void {
-    let ps = this.points;
-
-    let r = calcradius(ps.length / PTOT / this.maxpoints, this.maxpoints, this.config);
+    const ps = this.points;
+    const r = calcradius(ps.length / PTOT / this.maxpoints, this.maxpoints, this.config);
 
     for (let pi = 0; pi < ps.length; pi += PTOT) {
-      let x = ps[pi] + offx,
-        y = ps[pi + 1] + offy;
+      const x = ps[pi] + offx;
+      const y = ps[pi + 1] + offy;
 
       g.beginPath();
 
@@ -249,7 +244,7 @@ var MitchellGenerator = class MitchellGenerator extends MaskGenerator {
 
     if (DRAW_RADII) {
       if (DRAW_TILED) {
-        for (let off of _poffs) {
+        for (const off of _poffs) {
           this.draw_radii(g, off[0], off[1]);
         }
       } else {
@@ -263,24 +258,22 @@ var MitchellGenerator = class MitchellGenerator extends MaskGenerator {
   }
 
   makeCells(ctx: sinterface.MaskConfig): this {
-    let dimen = this.dimen;
+    const dimen = this.dimen;
     let r = calcradius(1, this.maxpoints, ctx);
     r = r == 0.0 ? 0.01 : r;
 
-    let csize = (this.cellsize = Math.max(Math.ceil(2 / r), 4));
-    let cells = (this.cells = new Array(csize * csize * CTOT));
-
-    let cgrid = (this.cellgrid = new Float64Array(csize * csize * GTOT));
+    const csize = (this.cellsize = Math.max(Math.ceil(2 / r), 4));
+    const cells = (this.cells = new Array(csize * csize * CTOT));
+    const cgrid = (this.cellgrid = new Float64Array(csize * csize * GTOT));
 
     cgrid.fill(0, 0, cgrid.length);
     cells.fill(0, 0, cells.length);
 
     for (let i = 0; i < csize * csize; i++) {
-      let ix = i % csize,
-        iy = ~~(i / csize);
-
-      let ci = i * CTOT;
-      let gi = i * GTOT;
+      const ix = i % csize;
+      const iy = ~~(i / csize);
+      const ci = i * CTOT;
+      const gi = i * GTOT;
 
       cells[ci] = ix / csize;
       cells[ci + 1] = iy / csize;
@@ -296,73 +289,73 @@ var MitchellGenerator = class MitchellGenerator extends MaskGenerator {
 
   updateCells(ctx: sinterface.MaskConfig, pi: number): void {
     //return;
-    let cells = this.cells,
-      ps = this.points;
-    let cgrid = this.cellgrid;
+    const cells = this.cells;
+    const ps = this.points;
+    const cgrid = this.cellgrid;
 
-    let x = ps[pi],
-      y = ps[pi + 1];
+    let x = ps[pi];
+    let y = ps[pi + 1];
+    let offx;
+    let offy;
+    let x1;
+    let y1;
+    let ci;
+    let ok;
 
-    let offx, offy, x1, y1, ci, ok;
+    const totpoint = ps.length / PTOT;
+    const r = calcradius(0.9999, this.maxpoints, ctx);
+    const searchr = r * 3;
+    const tree = this.kdtree; //kdtree would have been updated in step() already
+    const csize = this.cellsize;
+    const icsize = 1.0 / csize;
 
-    let totpoint = ps.length / PTOT;
-    let r = calcradius(0.9999, this.maxpoints, ctx);
-
-    let searchr = r * 3;
-    let tree = this.kdtree; //kdtree would have been updated in step() already
-    let csize = this.cellsize,
-      icsize = 1.0 / csize;
-
-    function dis(x1: number, y1: number, x2: number, y2: number) {
-      return Math.sqrt((x1 - x2) * (x1 - x2) + (y1 - y2) * (y1 - y2));
+    function dis(lx1: number, ly1: number, lx2: number, ly2: number) {
+      return Math.sqrt((lx1 - lx2) * (lx1 - lx2) + (ly1 - ly2) * (ly1 - ly2));
     }
 
-    let coversCell = (x1: number, y1: number, pi: number, offx: number, offy: number) => {
-      let ok2 = dis(x1 + offx, y1 + offy, x, y) <= r;
-      ok2 = ok2 && dis(x1 + offx + icsize, y1 + offy, x, y) <= r;
-      ok2 = ok2 && dis(x1 + offx + icsize, y1 + offy + icsize, x, y) <= r;
-      ok2 = ok2 && dis(x1 + offx, y1 + offy, x, y) <= r;
+    const coversCell = (px1: number, py1: number, pi2: number, poffx: number, poffy: number) => {
+      let ok2 = dis(px1 + poffx, py1 + poffy, x, y) <= r;
+      ok2 = ok2 && dis(px1 + poffx + icsize, py1 + poffy, x, y) <= r;
+      ok2 = ok2 && dis(px1 + poffx + icsize, py1 + poffy + icsize, x, y) <= r;
+      ok2 = ok2 && dis(px1 + poffx, py1 + poffy, x, y) <= r;
 
       return ok2;
     };
-
-    let testCell = (ci: number, pi: number, offx: number, offy: number) => {
-      if (coversCell(cells[ci], cells[ci + 1], pi, offx, offy)) {
-        cgrid[cells[ci + CGIDX] + GDEAD] = 1;
+    const testCell = (testCi: number, pi2: number, poffx: number, poffy: number) => {
+      if (coversCell(cells[testCi], cells[testCi + 1], pi2, poffx, poffy)) {
+        cgrid[cells[testCi + CGIDX] + GDEAD] = 1;
 
         if (cells.length == CTOT) {
           cells.length = 0;
           return;
         }
 
-        let ci2 = cells.length - CTOT;
+        const ci2 = cells.length - CTOT;
 
         for (let j = 0; j < CTOT; j++) {
-          cells[ci + j] = cells[ci2 + j];
+          cells[testCi + j] = cells[ci2 + j];
         }
 
         cells.length -= CTOT;
 
         if (cells.length > 0) {
           //update the cell we swapped's grid pointer
-          cgrid[cells[ci + CGIDX] + GCI] = ci;
+          cgrid[cells[testCi + CGIDX] + GCI] = testCi;
         }
       }
     };
+    const rd = ~~(searchr * csize + 1);
+    const offs = cconst.get_searchoff(rd);
 
-    let rd = ~~(searchr * csize + 1);
+    ((x = ps[pi]), (y = ps[pi + 1]));
+    const ix = ~~(x * csize);
+    const iy = ~~(y * csize);
 
-    let offs = cconst.get_searchoff(rd);
-
-    (x = ps[pi]), (y = ps[pi + 1]);
-    let ix = ~~(x * csize);
-    let iy = ~~(y * csize);
-
-    for (let off1 of offs) {
-      let ix2 = ix + off1[0],
-        iy2 = iy + off1[1];
-
-      let offx, offy;
+    for (const off1 of offs) {
+      let ix2 = ix + off1[0];
+      let iy2 = iy + off1[1];
+      let offx;
+      let offy;
 
       if (ix2 < 0) {
         offx = -1.0;
@@ -392,7 +385,7 @@ var MitchellGenerator = class MitchellGenerator extends MaskGenerator {
         continue;
       }
 
-      let gidx = (iy2 * csize + ix2) * GTOT;
+      const gidx = (iy2 * csize + ix2) * GTOT;
       if (cgrid[gidx + GDEAD]) {
         continue;
       }
@@ -405,14 +398,13 @@ var MitchellGenerator = class MitchellGenerator extends MaskGenerator {
   subdivideCells(ctx: sinterface.MaskConfig): void {
     this.subdivided++;
 
-    let cells = this.cells;
-    let cgrid = this.grid;
-    let csize = this.cellsize,
-      csize2 = csize * 2;
-    let ps = this.points;
-
-    let cgrid2 = new Float64Array(csize2 * csize2 * GTOT);
-    let cells2 = [];
+    const cells = this.cells;
+    const cgrid = this.grid;
+    const csize = this.cellsize;
+    const csize2 = csize * 2;
+    const ps = this.points;
+    const cgrid2 = new Float64Array(csize2 * csize2 * GTOT);
+    const cells2 = [];
 
     cgrid2.fill(0, 0, cgrid2.length);
     for (let gi = 0; gi < cgrid2.length; gi += GTOT) {
@@ -421,25 +413,22 @@ var MitchellGenerator = class MitchellGenerator extends MaskGenerator {
     }
 
     for (let ci = 0; ci < cells.length; ci += CTOT) {
-      let x = cells[ci],
-        y = cells[ci + 1];
-      let gi = cells[ci + CGIDX];
-
-      let ix = (gi / GTOT) % csize,
-        iy = ~~(gi / GTOT / csize);
+      const x = cells[ci];
+      const y = cells[ci + 1];
+      const gi = cells[ci + CGIDX];
+      const ix = (gi / GTOT) % csize;
+      const iy = ~~(gi / GTOT / csize);
       //let ix = ~~(x*csize+0.0001), iy = ~~(y*csize+0.00001);
 
       for (let i = 0; i < 4; i++) {
-        let offx = i % 2,
-          offy = ~~(i / 2);
-        let ix2 = ix * 2 + offx,
-          iy2 = iy * 2 + offy;
-        let x2 = ix2 / csize2,
-          y2 = iy2 / csize2;
-
-        let gi2 = (iy2 * csize2 + ix2) * GTOT;
-
-        let ci2 = cells2.length;
+        const offx = i % 2;
+        const offy = ~~(i / 2);
+        const ix2 = ix * 2 + offx;
+        const iy2 = iy * 2 + offy;
+        const x2 = ix2 / csize2;
+        const y2 = iy2 / csize2;
+        const gi2 = (iy2 * csize2 + ix2) * GTOT;
+        const ci2 = cells2.length;
         for (let j = 0; j < CTOT; j++) {
           cells2.push(0);
         }
@@ -467,34 +456,31 @@ var MitchellGenerator = class MitchellGenerator extends MaskGenerator {
   }
 
   getSearchRad(ctx: sinterface.MaskConfig): number {
-    let ps = this.points;
-    let r = calcradius(ps.length / PTOT / this.maxpoints, this.maxpoints, ctx);
+    const ps = this.points;
+    const r = calcradius(ps.length / PTOT / this.maxpoints, this.maxpoints, ctx);
 
     return r * ctx.MITCHELL_FILTERWID;
   }
 
   updateGrid(ctx: sinterface.MaskConfig, pi: number): void {
-    let searchr = this.getSearchRad(ctx);
-    let ps = this.points,
-      cells = this.cells,
-      cgrid = this.cellgrid;
-    let csize = this.cellsize;
+    const searchr = this.getSearchRad(ctx);
+    const ps = this.points;
+    const cells = this.cells;
+    const cgrid = this.cellgrid;
+    const csize = this.cellsize;
+    const x = ps[pi];
+    const y = ps[pi + 1];
+    const ix = ~~(x * csize);
+    const iy = ~~(y * csize);
+    const rd = ~~(searchr * csize + 2);
+    const offs = cconst.get_searchoff(rd);
 
-    let x = ps[pi],
-      y = ps[pi + 1];
-    let ix = ~~(x * csize),
-      iy = ~~(y * csize);
-
-    let rd = ~~(searchr * csize + 2);
-    let offs = cconst.get_searchoff(rd);
-
-    for (let off of offs) {
-      let ix2 = ix + off[0],
-        iy2 = iy + off[1];
-      let x2 = (ix2 + 0.0) / csize,
-        y2 = (iy2 + 0.0) / csize;
-
-      let dis = Math.sqrt((x - x2) * (x - x2) + (y - y2) * (y - y2));
+    for (const off of offs) {
+      let ix2 = ix + off[0];
+      let iy2 = iy + off[1];
+      const x2 = (ix2 + 0.0) / csize;
+      const y2 = (iy2 + 0.0) / csize;
+      const dis = Math.sqrt((x - x2) * (x - x2) + (y - y2) * (y - y2));
 
       if (dis > searchr) {
         continue;
@@ -511,7 +497,7 @@ var MitchellGenerator = class MitchellGenerator extends MaskGenerator {
       //ix2 = (ix2+csize) % csize;
       //iy2 = (iy2+csize) % csize;
 
-      let gidx = (iy2 * csize + ix2) * GTOT;
+      const gidx = (iy2 * csize + ix2) * GTOT;
       if (cgrid[gidx + GPI] < 0 || dis < cgrid[gidx + GDIS]) {
         cgrid[gidx + GDIS] = dis;
         cgrid[gidx + GPI] = pi;
@@ -537,7 +523,7 @@ var MitchellGenerator = class MitchellGenerator extends MaskGenerator {
     this.dimen = size;
     this._done = false;
 
-    let totpoint = (this.totpoint = ~~(size * size * this.config.MITCHELL_TOTPOINT_MUL));
+    const totpoint = (this.totpoint = ~~(size * size * this.config.MITCHELL_TOTPOINT_MUL));
     this.maxpoints = totpoint;
 
     //this.final_r = this.r = Math.sqrt(0.5 / (Math.sqrt(3)*2*totpoint));
@@ -550,11 +536,10 @@ var MitchellGenerator = class MitchellGenerator extends MaskGenerator {
     let steps = custom_steps ? custom_steps : STEPS;
     steps = Math.min(steps, 256);
 
-    let ps = this.points;
-    let size = this.dimen;
-
-    let ctx = this.config;
-    let searchfac = ctx.MITCHELL_FILTERWID;
+    const ps = this.points;
+    const size = this.dimen;
+    const ctx = this.config;
+    const searchfac = ctx.MITCHELL_FILTERWID;
 
     let totpoint = ps.length / PTOT;
     let r;
@@ -564,22 +549,29 @@ var MitchellGenerator = class MitchellGenerator extends MaskGenerator {
       return;
     }
 
-    let sumw, sumtot, x1, y1, r1, mindis, found, off, searchr, minw;
+    let sumw;
+    let sumtot;
+    let x1;
+    let y1;
+    let r1;
+    let mindis;
+    let found;
+    let off;
+    let searchr;
+    let minw;
 
-    let callback = (pi2: number) => {
-      let x2 = ps[pi2],
-        y2 = ps[pi2 + 1],
-        r2 = ps[pi2 + PR],
-        gen2 = ps[pi2 + PD];
-
-      let dx = x1 + off[0] - x2;
-      let dy = y1 + off[1] - y2;
-
-      let lsqr = dx * dx + dy * dy;
+    const callback = (pi2: number) => {
+      const x2 = ps[pi2];
+      const y2 = ps[pi2 + 1];
+      const r2 = ps[pi2 + PR];
+      const gen2 = ps[pi2 + PD];
+      const dx = x1 + off[0] - x2;
+      const dy = y1 + off[1] - y2;
+      const lsqr = dx * dx + dy * dy;
 
       mindis = Math.min(mindis, lsqr);
 
-      let dis = lsqr != 0.0 ? Math.sqrt(lsqr) : 0.0;
+      const dis = lsqr != 0.0 ? Math.sqrt(lsqr) : 0.0;
 
       let w = Math.max(1.0 - dis / searchr, 0.0);
 
@@ -595,15 +587,15 @@ var MitchellGenerator = class MitchellGenerator extends MaskGenerator {
       sumtot++;
 
       //having the poisson test here helps with performance
-      let pr = r; //calcradius((ps.length/PTOT+1)/this.maxpoints, this.maxpoints, ctx);//r;
+      const pr = r; //calcradius((ps.length/PTOT+1)/this.maxpoints, this.maxpoints, ctx);//r;
 
       if (ctx.MITCHELL_POISSON_TEST && lsqr < pr * pr) {
         found = true;
         return true; //stop kdtree iteration
       }
     };
-    let cw = this.mask_img.width;
-    let ch = this.mask_img.height;
+    const cw = this.mask_img.width;
+    const ch = this.mask_img.height;
 
     for (let si = 0; si < steps; si++) {
       totpoint = ps.length / PTOT;
@@ -613,7 +605,7 @@ var MitchellGenerator = class MitchellGenerator extends MaskGenerator {
       }
 
       //generation number used to display value in mask
-      let gen = (ps.length / PTOT + 1) / this.maxpoints;
+      const gen = (ps.length / PTOT + 1) / this.maxpoints;
 
       if (gen < 0 || gen > 1.0) {
         throw new Error("Gen was: " + gen);
@@ -621,12 +613,12 @@ var MitchellGenerator = class MitchellGenerator extends MaskGenerator {
 
       this.maxgen = this.maxpoints;
 
-      let maxdis = -1e17,
-        x = undefined,
-        y = undefined;
-      let totcell = this.cells.length / CTOT;
-      let tries = ~~(totcell * ctx.MITCHELL_STEPSMUL) + 1; //30;
-      let maxr = calcradius(1.0, this.maxpoints, ctx);
+      const maxdis = -1e17;
+      let x = undefined;
+      let y = undefined;
+      const totcell = this.cells.length / CTOT;
+      const tries = ~~(totcell * ctx.MITCHELL_STEPSMUL) + 1; //30;
+      const maxr = calcradius(1.0, this.maxpoints, ctx);
 
       //r = calcradius(gen, this.maxpoints, ctx);
       r = calcradius(ps.length / PTOT / this.maxpoints, this.maxpoints, ctx);
@@ -634,42 +626,43 @@ var MitchellGenerator = class MitchellGenerator extends MaskGenerator {
 
       minw = undefined;
 
-      let cells = this.cells,
-        cgrid = this.cellgrid;
-      let csize = this.cellsize,
-        icsize = 1.0 / csize;
-      let rd = ~~(searchr * csize + 2);
-      let offs = cconst.get_searchoff(rd);
+      const cells = this.cells;
+      const cgrid = this.cellgrid;
+      const csize = this.cellsize;
+      const icsize = 1.0 / csize;
+      const rd = ~~(searchr * csize + 2);
+      const offs = cconst.get_searchoff(rd);
 
       if (cells.length == 0) {
         console.warn("no cells");
         return;
       }
-      let ix, iy;
+      let ix;
+      let iy;
 
       if (this.points.length / PTOT > this.maxpoints * 0.5 && this.subdivided == 0) {
         this.subdivideCells(ctx);
       }
 
       for (let sj = 0; sj < tries; sj++) {
-        let ci = ~~(util.random() * (cells.length / CTOT) * 0.99999) * CTOT;
+        const ci = ~~(util.random() * (cells.length / CTOT) * 0.99999) * CTOT;
 
         x1 = cells[ci] + util.random() * icsize;
         y1 = cells[ci + 1] + util.random() * icsize;
 
-        let pi = ps.length;
+        const pi = ps.length;
 
         found = false;
         mindis = 1e17;
-        (sumw = 0), (sumtot = 0);
+        ((sumw = 0), (sumtot = 0));
 
-        (ix = ~~(x1 * csize * 0.9999)), (iy = ~~(y1 * csize * 0.9999));
-        let gidx = (iy * csize + ix) * GTOT;
+        ((ix = ~~(x1 * csize * 0.9999)), (iy = ~~(y1 * csize * 0.9999)));
+        const gidx = (iy * csize + ix) * GTOT;
 
         //sumw = cgrid[gidx+GTOTW] == 0 ? 0 : cgrid[gidx+GW] / cgrid[gidx+GTOTW];
         sumw = cgrid[gidx + GPI] < 0 ? rd / this.dimen : cgrid[gidx + GDIS];
 
-        let pr =
+        const pr =
           (this._decay * ctx.MITCHELL_RADMUL) /
           Math.sqrt(this.points.length / PTOT + this.maxpoints * ctx.MITCHELL_GENSTART);
         if (ctx.MITCHELL_POISSON_TEST && cgrid[gidx + GPI] >= 0 && cgrid[gidx + GDIS] < pr) {
@@ -723,7 +716,7 @@ var MitchellGenerator = class MitchellGenerator extends MaskGenerator {
         continue;
       }
 
-      let pi = ps.length;
+      const pi = ps.length;
       for (let i = 0; i < PTOT; i++) {
         ps.push(0);
       }
@@ -737,7 +730,7 @@ var MitchellGenerator = class MitchellGenerator extends MaskGenerator {
       ps[pi + PR] = ps[pi + PR2] = r;
       ps[pi + PD] = ps[pi + POGEN] = pi / PTOT; //real generation number
 
-      (ix = ~~(x * csize)), (iy = ~~(y * csize));
+      ((ix = ~~(x * csize)), (iy = ~~(y * csize)));
 
       this.updateGrid(ctx, pi);
       this.kdtree.insert(ps[pi], ps[pi + 1], pi);
@@ -756,12 +749,12 @@ var MitchellGenerator = class MitchellGenerator extends MaskGenerator {
   }
 
   tonePoints(): void {
-    let ps = this.points;
-    let ctx = this.config;
+    const ps = this.points;
+    const ctx = this.config;
 
     for (let pi = 0; pi < ps.length; pi += PTOT) {
-      let gen = ps[pi + POGEN] / this.maxgen;
-      let d = 0.3; //stupid hack to fix cut off error
+      const gen = ps[pi + POGEN] / this.maxgen;
+      const d = 0.3; //stupid hack to fix cut off error
 
       ps[pi + PGEN] = ctx.MITCHELL_GEN_CURVE.evaluate(gen) * this.maxgen * MITCHELL_BRIGHTNESS;
     }

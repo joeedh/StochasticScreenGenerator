@@ -6,7 +6,7 @@ import * as iface from "./interface.js";
 import type { AppState } from "./app.js";
 import type { UI } from "./ui.js";
 import * as sph_presets from "./sph_presets.js";
-let config = {
+const config = {
   DIMEN: 64,
   USE_MASK: false,
   PROG_BASE_LAYER: true,
@@ -86,7 +86,6 @@ let config = {
     active_generator: 0,
   },
 };
-
 /*
   let defaults = {};
   
@@ -97,7 +96,7 @@ let config = {
   }
   //*/
 
-let gen_curve = function (s: number, ctx?: iface.MaskConfig): number {
+const gen_curve = function (s: number, ctx?: iface.MaskConfig): number {
   ctx = ctx === undefined ? exports : ctx;
 
   /*
@@ -107,8 +106,7 @@ let gen_curve = function (s: number, ctx?: iface.MaskConfig): number {
 
   return ctx.GEN_CURVE.evaluate(s);
 };
-
-let gen_curve_inv = function (s: number, ctx?: iface.MaskConfig): number {
+const gen_curve_inv = function (s: number, ctx?: iface.MaskConfig): number {
   /*
     let f;
     
@@ -123,7 +121,6 @@ let gen_curve_inv = function (s: number, ctx?: iface.MaskConfig): number {
     //*/
   return ctx.GEN_CURVE.inverse(s);
 };
-
 /*mask toning function
     
     Used either prior to solving or after, see TONE_IN_SOLVER.
@@ -131,7 +128,7 @@ let gen_curve_inv = function (s: number, ctx?: iface.MaskConfig): number {
     and then toning is applied (see PrePower, it applies pow(generation, PrePower) prior to solve,
     *but only if if TONE_IN_SOLVER is off*
    */
-let tonefunc = function (gen: number, ctx?: iface.MaskConfig): number {
+const tonefunc = function (gen: number, ctx?: iface.MaskConfig): number {
   return ctx.TONE_CURVE.evaluate(gen);
   /*
     gen = 1.0 - gen;
@@ -140,24 +137,22 @@ let tonefunc = function (gen: number, ctx?: iface.MaskConfig): number {
     gen = 1.0 - gen;
     //*/
 
-  let off = ctx.GENSTART;
+  const off = ctx.GENSTART;
   //off = ctx.EXPONENT;
   gen = Math.max((gen - off) / (1.0 - off), 0.0);
 
-  let exp2 = 3.25; //ctx.EXP2
-  let exp1 = 0.7; //ctx.EXP2; //0.7;  //ctx.EXPONENT
+  const exp2 = 3.25; //ctx.EXP2
+  const exp1 = 0.7; //ctx.EXP2; //0.7;  //ctx.EXPONENT
 
   gen = 1.0 - Math.exp(-gen * exp2);
   gen = gen != 0.0 ? Math.pow(gen, exp1) : 0.0;
 
   return gen;
 };
-
-let tonefunc_inv = function (f: number, ctx?: iface.MaskConfig): number {
+const tonefunc_inv = function (f: number, ctx?: iface.MaskConfig): number {
   return ctx.TONE_CURVE.inverse(f);
 };
-
-let gridoffs: number[][] = [
+const gridoffs: number[][] = [
   [0, 0],
   [-1, -1],
   [-1, 0],
@@ -170,13 +165,11 @@ let gridoffs: number[][] = [
   [1, -1],
   [0, -1],
 ];
-
-let calcradius = function (totpoint: number, cconst_ctx: iface.MaskConfig): number {
+const calcradius = function (totpoint: number, cconst_ctx: iface.MaskConfig): number {
   return cconst_ctx.RMUL / Math.sqrt(totpoint) / Math.sqrt(2.0);
   //return cconst.RMUL * 1.0 / Math.sqrt(totpoint * 2.0 * Math.sqrt(3.0));
 };
-
-let SPHGenerator = class SPHGenerator extends iface.MaskGenerator {
+const SPHGenerator = class SPHGenerator extends iface.MaskGenerator {
   totpoint: number;
   tick: number;
   totbase: number;
@@ -189,7 +182,7 @@ let SPHGenerator = class SPHGenerator extends iface.MaskGenerator {
   }
 
   static build_ui(gui: UI): void {
-    var panel2 = gui.panel("SPH");
+    const panel2 = gui.panel("SPH");
 
     panel2.slider("SPH_SPEED", "SPH Speed", 1.0, 0.001, 15.0, 0.0001, false, false);
     panel2.slider("SEARCHRAD", "Filter Width", 4.0, 0.001, 20.0, 0.0001, false, false);
@@ -229,14 +222,14 @@ let SPHGenerator = class SPHGenerator extends iface.MaskGenerator {
 
     panel2.close();
 
-    var list = {};
+    const list = {};
 
-    for (var k in sph_presets.presets) {
+    for (const k in sph_presets.presets) {
       list[k] = k;
     }
 
     //sph_presets
-    var sph_val = "Simple";
+    let sph_val = "Simple";
     panel2.listenum(undefined, "preset", list, sph_val, function (val: string) {
       sph_val = val;
     });
@@ -275,23 +268,19 @@ let SPHGenerator = class SPHGenerator extends iface.MaskGenerator {
   }
 
   throw2(): void {
-    let totpoint = this.dimen * this.dimen * 0.95;
-    let ps = this.points;
-
-    let genstart = totpoint * GENSTART;
-    let maxgen = totpoint + genstart;
-
-    let dimen2 = Math.floor(Math.sqrt(totpoint));
+    const totpoint = this.dimen * this.dimen * 0.95;
+    const ps = this.points;
+    const genstart = totpoint * GENSTART;
+    const maxgen = totpoint + genstart;
+    const dimen2 = Math.floor(Math.sqrt(totpoint));
 
     for (let i = 0; i < totpoint; i++) {
-      let i2 = i;
-
-      let ix = i2 % dimen2,
-        iy = ~~(i2 / dimen2);
-      let x = ix / dimen2,
-        y = iy / dimen2;
-
-      let pi = ps.length;
+      const i2 = i;
+      const ix = i2 % dimen2;
+      const iy = ~~(i2 / dimen2);
+      const x = ix / dimen2;
+      const y = iy / dimen2;
+      const pi = ps.length;
       for (let j = 0; j < PTOT; j++) {
         ps.push(0.0);
       }
@@ -306,7 +295,7 @@ let SPHGenerator = class SPHGenerator extends iface.MaskGenerator {
         gen = Math.pow(gen, PREPOWER);
       }
 
-      let r = 0.8 / Math.sqrt(2 + gen * totpoint);
+      const r = 0.8 / Math.sqrt(2 + gen * totpoint);
 
       ps[pi] = x;
       ps[pi + 1] = y;
@@ -317,32 +306,30 @@ let SPHGenerator = class SPHGenerator extends iface.MaskGenerator {
   }
 
   throw(ctx: iface.MaskConfig): void {
-    let totpoint = this.dimen * this.dimen * 0.87;
-    let ps = this.points;
-
-    let genstart = totpoint * ctx.GENSTART;
-    let maxgen = totpoint + genstart;
-
-    let dimen2 = Math.floor(Math.sqrt(totpoint));
+    const totpoint = this.dimen * this.dimen * 0.87;
+    const ps = this.points;
+    const genstart = totpoint * ctx.GENSTART;
+    const maxgen = totpoint + genstart;
+    const dimen2 = Math.floor(Math.sqrt(totpoint));
     this.r = undefined;
-    let mw = this.mask_img.width,
-      mh = this.mask_img.height;
+    const mw = this.mask_img.width;
+    const mh = this.mask_img.height;
 
     for (let i = 0; i < totpoint; i++) {
       //let i2 = ~~(Math.random()*totpoint*0.9999);
       //let ix = i2 % dimen2, iy = ~~(i2 / dimen2);
-      let x = util.random(),
-        y = util.random();
+      const x = util.random();
+      const y = util.random();
       //let x = ix/dimen2, y = iy/dimen2;
       //x += (util.random()-0.5)/dimen2/3.0;
       //y += (util.random()-0.5)/dimen2/3.0;
 
-      let pi = ps.length;
+      const pi = ps.length;
       for (let j = 0; j < PTOT; j++) {
         ps.push(0.0);
       }
 
-      let ff = genstart / totpoint;
+      const ff = genstart / totpoint;
 
       let gen = i / totpoint;
       gen = ctx.GENSTART + gen * (1.0 - ctx.GENSTART);
@@ -355,7 +342,7 @@ let SPHGenerator = class SPHGenerator extends iface.MaskGenerator {
         gen = Math.pow(gen, ctx.PREPOWER);
       }
 
-      let r = 0.8 / Math.sqrt(genstart + gen * totpoint);
+      const r = 0.8 / Math.sqrt(genstart + gen * totpoint);
 
       ps[pi] = x;
       ps[pi + 1] = y;
@@ -401,19 +388,19 @@ let SPHGenerator = class SPHGenerator extends iface.MaskGenerator {
   updateVelocity(ctx: iface.MaskConfig): void {
     ctx = ctx === undefined ? cconst : ctx;
 
-    let ps = this.points;
+    const ps = this.points;
 
     for (let pi = 0; pi < ps.length; pi += PTOT) {
-      let fac = ctx.DV_DAMPING;
-      let dx,
-        dy,
-        mindv = 1e17;
+      const fac = ctx.DV_DAMPING;
+      let dx;
+      let dy;
+      let mindv = 1e17;
 
       //calc derivatives.  complicated by toroidal domain
-      for (let off of gridoffs) {
-        let dx2 = ps[pi] - (ps[pi + POLDX] + off[0]);
-        let dy2 = ps[pi + 1] - (ps[pi + POLDY] + off[1]);
-        let dis = dx2 * dx2 + dy2 * dy2;
+      for (const off of gridoffs) {
+        const dx2 = ps[pi] - (ps[pi + POLDX] + off[0]);
+        const dy2 = ps[pi + 1] - (ps[pi + POLDY] + off[1]);
+        const dis = dx2 * dx2 + dy2 * dy2;
 
         if (dis < mindv) {
           mindv = dis;
@@ -433,7 +420,7 @@ let SPHGenerator = class SPHGenerator extends iface.MaskGenerator {
   applyVelocity(ctx: iface.MaskConfig): void {
     ctx = ctx === undefined ? cconst : ctx;
 
-    let ps = this.points;
+    const ps = this.points;
 
     for (let pi = 0; pi < ps.length; pi += PTOT) {
       ps[pi] += ps[pi + PDX];
@@ -449,29 +436,28 @@ let SPHGenerator = class SPHGenerator extends iface.MaskGenerator {
       return;
     }
 
-    let tree = this.regen_spatial();
-    let totpoint = this.points.length / PTOT;
-    let ps = this.points;
+    const tree = this.regen_spatial();
+    const totpoint = this.points.length / PTOT;
+    const ps = this.points;
 
     this.r = 0.5 / Math.sqrt(totpoint);
-    let sumdis = 0.0,
-      sumtot = 0.0,
-      searchr,
-      x1,
-      y1,
-      gen1,
-      pi;
+    let sumdis = 0.0;
+    let sumtot = 0.0;
+    let searchr;
+    let x1;
+    let y1;
+    let gen1;
+    let pi;
 
-    let callback = (pi2: number) => {
+    const callback = (pi2: number) => {
       if (pi2 == pi) {
         return;
       }
-      let x2 = ps[pi2],
-        y2 = ps[pi2 + 1],
-        gen2 = ps[pi2 + PGEN];
-
-      let dx = x2 - x1,
-        dy = y2 - y1;
+      const x2 = ps[pi2];
+      const y2 = ps[pi2 + 1];
+      const gen2 = ps[pi2 + PGEN];
+      const dx = x2 - x1;
+      const dy = y2 - y1;
       let dis = dx * dx + dy * dy;
 
       if (dis == 0.0 || dis > searchr * searchr) {
@@ -487,7 +473,7 @@ let SPHGenerator = class SPHGenerator extends iface.MaskGenerator {
       let w = 1.0 - dis / searchr;
 
       w = w * w * w;
-      let w2 = (1.0 + gen1) / (1.0 + gen2);
+      const w2 = (1.0 + gen1) / (1.0 + gen2);
       w *= w2 * w2;
 
       sumdis += dis * w;
@@ -525,8 +511,8 @@ let SPHGenerator = class SPHGenerator extends iface.MaskGenerator {
   }
 
   jitter(): void {
-    let ps = this.points;
-    let size = this.r;
+    const ps = this.points;
+    const size = this.r;
 
     for (let i = 0; i < ps.length; i += PTOT) {
       ps[i] += (util.random() - 0.5) * 2.0 * size;
@@ -538,7 +524,7 @@ let SPHGenerator = class SPHGenerator extends iface.MaskGenerator {
   }
 
   updateFinalGen(ctx: iface.MaskConfig): void {
-    let ps = this.points;
+    const ps = this.points;
 
     for (let pi = 0; pi < ps.length; pi += PTOT) {
       let gen = ps[pi + PGEN];
@@ -552,7 +538,7 @@ let SPHGenerator = class SPHGenerator extends iface.MaskGenerator {
   }
 
   step(custom_steps?: number, noreport?: number): void {
-    let ctx = this.config;
+    const ctx = this.config;
 
     this.applyVelocity(ctx);
     this.smooth_intern(ctx);
@@ -574,30 +560,29 @@ let SPHGenerator = class SPHGenerator extends iface.MaskGenerator {
     window.param = param;
 
     const thresh = ctx.START_THRESHOLD;
-    let ps = this.points;
+    const ps = this.points;
+    const searchfac = ctx.SEARCHRAD;
+    const speed = ctx.SPH_SPEED;
 
-    let searchfac = ctx.SEARCHRAD;
-    let speed = ctx.SPH_SPEED;
-
-    let sumdx: number,
-      sumdy: number,
-      sumw: number,
-      sumtot: number,
-      x1: number,
-      y1: number,
-      r1: number,
-      pi1: number,
-      gen1: number,
-      searchr: number,
-      off: number[];
+    let sumdx: number;
+    let sumdy: number;
+    let sumw: number;
+    let sumtot: number;
+    let x1: number;
+    let y1: number;
+    let r1: number;
+    let pi1: number;
+    let gen1: number;
+    let searchr: number;
+    let off: number[];
     let testgen: number;
 
-    let tree = this.regen_spatial();
+    const tree = this.regen_spatial();
 
     this.totbase = 0;
 
     for (let pi = 0; pi < ps.length; pi += PTOT) {
-      let gen = ps[pi + POGEN];
+      const gen = ps[pi + POGEN];
 
       ps[pi + PGEN] = gen_curve(gen, ctx);
 
@@ -609,21 +594,19 @@ let SPHGenerator = class SPHGenerator extends iface.MaskGenerator {
       ps[pi + POLDY] = ps[pi + 1];
     }
 
-    let progressive = ctx.PROGRESSIVE;
-
-    let callback = (pi2: number) => {
+    const progressive = ctx.PROGRESSIVE;
+    const callback = (pi2: number) => {
       if (pi2 == pi1) {
         return;
       }
 
-      let x2 = ps[pi2 + POLDX],
-        y2 = ps[pi2 + POLDY],
-        r2 = ps[pi2 + PR],
-        gen2 = ps[pi2 + PGEN];
-      let searchr2 = searchr;
-
-      let dx = x1 + off[0] - x2,
-        dy = y1 + off[1] - y2;
+      const x2 = ps[pi2 + POLDX];
+      const y2 = ps[pi2 + POLDY];
+      const r2 = ps[pi2 + PR];
+      const gen2 = ps[pi2 + PGEN];
+      const searchr2 = searchr;
+      const dx = x1 + off[0] - x2;
+      const dy = y1 + off[1] - y2;
       let dis = dx * dx + dy * dy;
 
       if (testgen) {
@@ -650,8 +633,8 @@ let SPHGenerator = class SPHGenerator extends iface.MaskGenerator {
       } else {
         w = SPH_CURVE.evaluate(w);
 
-        let g2 = gen2 + 0.1;
-        let g1 = gen1 + 0.1;
+        const g2 = gen2 + 0.1;
+        const g1 = gen1 + 0.1;
 
         w *= 1 / (0.00001 + Math.abs(g2 - g1));
 
@@ -669,7 +652,7 @@ let SPHGenerator = class SPHGenerator extends iface.MaskGenerator {
         //w *= 0.7;
 
         if (!testgen) {
-          let f = (gen1 - gen2) / thresh;
+          const f = (gen1 - gen2) / thresh;
           w *= f;
           //w *= 0.0;
           //dis *= 0.0;
@@ -684,8 +667,8 @@ let SPHGenerator = class SPHGenerator extends iface.MaskGenerator {
 
       if (/*ctx.PROG_BASE_LAYER ||*/ testgen) {
         //so, this little equation actually *works*.  bleh!
-        let a = gen1,
-          b = gen2;
+        let a = gen1;
+        let b = gen2;
         a = Math.pow(a, ctx.PARAM4);
         b = Math.pow(b, ctx.PARAM4);
 
@@ -697,7 +680,7 @@ let SPHGenerator = class SPHGenerator extends iface.MaskGenerator {
         //this one works too.  why?
         //let dd = (1.0-b)*ctx.PARAM3 + 0.01;
 
-        let dd = ctx.PARAM3 * this.r + 0.000001;
+        const dd = ctx.PARAM3 * this.r + 0.000001;
         //let r = 0.8 / Math.sqrt(this.points.length/PTOT+1);
 
         let fac = (b + dd) / (a + dd);
@@ -714,7 +697,7 @@ let SPHGenerator = class SPHGenerator extends iface.MaskGenerator {
           throw new Error("NaN");
         }
 
-        let w0 = w;
+        const w0 = w;
         //w = Math.exp(-(1.0-w)/(fac*fac));
         //w = Math.exp(-dis*ctx.PARAM*(b+dd)/(a+dd));
 
@@ -726,7 +709,7 @@ let SPHGenerator = class SPHGenerator extends iface.MaskGenerator {
 
         fac = (b + dd) / (a + dd);
 
-        let max = 1.0 / (ctx.PARAM3 * this.r);
+        const max = 1.0 / (ctx.PARAM3 * this.r);
         //fac = Math.pow(fac/max, 2.0)*max;
 
         //fac = ctx.SPH_CURVE.evaluate(fac/max)*max;
@@ -767,18 +750,18 @@ let SPHGenerator = class SPHGenerator extends iface.MaskGenerator {
     let threshtot = 0.0;
 
     for (let pi1 = 0; pi1 < ps.length; pi1 += PTOT) {
-      let r1 = ps[pi1 + PR],
-        gen1 = ps[pi1 + PGEN];
+      const r1 = ps[pi1 + PR];
+      const gen1 = ps[pi1 + PGEN];
 
       threshtot += gen1 < thresh;
 
       maxr = maxr === undefined ? r1 : Math.max(r1, maxr);
     }
 
-    let startr = 0.8 / Math.sqrt(threshtot + 1);
-    let do_startlvl = Math.random() < 0.2;
-    let mw = this.mask_img.width,
-      mh = this.mask_img.height;
+    const startr = 0.8 / Math.sqrt(threshtot + 1);
+    const do_startlvl = Math.random() < 0.2;
+    const mw = this.mask_img.width;
+    const mh = this.mask_img.height;
 
     //for (let _i=0; _i<ps.length; _i += PTOT) {
     //  pi1 = Math.floor(Math.random()*0.99999*ps.length/PTOT)*PTOT;
@@ -802,7 +785,7 @@ let SPHGenerator = class SPHGenerator extends iface.MaskGenerator {
 
         testgen = false;
       } else {
-        let fac = threshtot / (ps.length / PTOT);
+        const fac = threshtot / (ps.length / PTOT);
 
         let gen = (gen1 * ps.length) / PTOT;
         gen += threshtot;
@@ -856,21 +839,21 @@ let SPHGenerator = class SPHGenerator extends iface.MaskGenerator {
   }
 
   draw(g: CanvasRenderingContext2D): void {
-    let d = 0.5;
+    const d = 0.5;
     //g.clearRect(-d, -d, 1+d*2, 1+d*2);
 
-    let ps = this.points;
-    let r = this.r * DRAW_RMUL;
+    const ps = this.points;
+    const r = this.r * DRAW_RMUL;
 
-    for (let off of gridoffs) {
+    for (const off of gridoffs) {
       if ((off[0] != 0.0 || off[1] != 0.0) && !DRAW_TILED) {
         continue;
       }
 
       for (let pi = 0; pi < ps.length; pi += PTOT) {
-        let x = ps[pi] + off[0],
-          y = ps[pi + 1] + off[1],
-          gen = ps[pi + POGEN];
+        let x = ps[pi] + off[0];
+        let y = ps[pi + 1] + off[1];
+        const gen = ps[pi + POGEN];
 
         if (DRAW_OFFS) {
           x += ps[pi + POFFX];
@@ -885,8 +868,8 @@ let SPHGenerator = class SPHGenerator extends iface.MaskGenerator {
         g.moveTo(x, y);
         g.arc(x, y, r * 0.5, -Math.PI, Math.PI);
 
-        let f1 = gen,
-          f2 = gen * 0.5;
+        let f1 = gen;
+        let f2 = gen * 0.5;
 
         f1 = ~~(f1 * 255);
         f2 = ~~(f2 * 255);
@@ -903,11 +886,10 @@ let SPHGenerator = class SPHGenerator extends iface.MaskGenerator {
       return;
     }
 
-    var start = util.time_ms();
-    var first = util.time_ms();
-
-    var lasttot = 0;
-    var totsame = 0;
+    let start = util.time_ms();
+    const first = util.time_ms();
+    const lasttot = 0;
+    const totsame = 0;
 
     appstate.timer = window.setInterval(() => {
       if (util.time_ms() - start < 80) {
@@ -916,8 +898,8 @@ let SPHGenerator = class SPHGenerator extends iface.MaskGenerator {
 
       this.config.update();
 
-      var start2 = util.time_ms();
-      var report1 = 0;
+      const start2 = util.time_ms();
+      let report1 = 0;
 
       while (util.time_ms() - start2 < 150) {
         appstate.step(undefined, report1++);
@@ -925,7 +907,7 @@ let SPHGenerator = class SPHGenerator extends iface.MaskGenerator {
 
       redraw_all();
 
-      var t = util.time_ms() - first;
+      let t = util.time_ms() - first;
       t = (t / 1000.0).toFixed(1);
 
       this.report("time elapsed: ", t + "s");
@@ -933,7 +915,6 @@ let SPHGenerator = class SPHGenerator extends iface.MaskGenerator {
     }, 100);
   }
 };
-
 // Several functions default a `ctx` arg to the module namespace object; the
 // original AMD `exports` served that role, so reconstruct it explicitly.
 const exports = { config, gen_curve, gen_curve_inv, tonefunc, tonefunc_inv, SPHGenerator };

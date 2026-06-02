@@ -1,28 +1,28 @@
 import * as util from "./util.js";
 function quadbez(a: number, b: number, c: number, t: number): number {
-  let f1 = a + (b - a) * t;
-  let f2 = b + (c - b) * t;
+  const f1 = a + (b - a) * t;
+  const f2 = b + (c - b) * t;
 
   return f1 + (f2 - f1) * t;
 }
 
 function cubicbez(a: number, b: number, c: number, d: number, t: number): number {
-  let f1 = quadbez(a, b, c, t);
-  let f2 = quadbez(b, c, d, t);
+  const f1 = quadbez(a, b, c, t);
+  const f2 = quadbez(b, c, d, t);
 
   return f1 + (f2 - f1) * t;
 }
 
 function quarticbez(a: number, b: number, c: number, d: number, e: number, t: number): number {
-  let f1 = cubicbez(a, b, c, d, t);
-  let f2 = cubicbez(b, c, d, e, t);
+  const f1 = cubicbez(a, b, c, d, t);
+  const f2 = cubicbez(b, c, d, e, t);
 
   return f1 + (f2 - f1) * t;
 }
 
-let HVAL = 0,
-  HNUM = 1,
-  HTOT = 2;
+const HVAL = 0;
+const HNUM = 1;
+const HTOT = 2;
 
 class Histogram extends Float64Array {
   tot: number | undefined;
@@ -50,16 +50,15 @@ class Histogram extends Float64Array {
 
   add(val: number): void {
     val = Math.min(Math.max(val, 0.0), 1.0);
-    let hi = ~~(val * (this.size - 1)) * HTOT;
-
-    let oldtot = this.tot;
+    const hi = ~~(val * (this.size - 1)) * HTOT;
+    const oldtot = this.tot;
 
     this[hi + HVAL] += val;
     this[hi + HNUM]++;
 
     this.tot += val;
 
-    let f = this[hi + HVAL];
+    const f = this[hi + HVAL];
 
     if (this.min === undefined) {
       this.min = this.max = f;
@@ -71,7 +70,7 @@ class Histogram extends Float64Array {
 
   sample(val: number): number {
     val = Math.min(Math.max(val, 0.0), 1.0);
-    let hi = ~~(val * (this.size - 1)) * HTOT;
+    const hi = ~~(val * (this.size - 1)) * HTOT;
 
     if (this.tot == 0.0) {
       return 0.0;
@@ -82,7 +81,7 @@ class Histogram extends Float64Array {
 
   //normalizes result
   getBins(): number[] {
-    let ret: number[] = [];
+    const ret: number[] = [];
 
     for (let i = 0; i < this.length; i += HTOT) {
       ret.push(this[i + HVAL] / this.tot);
@@ -130,7 +129,7 @@ class Histogram extends Float64Array {
         continue;
       }
 
-      let a = i;
+      const a = i;
       let b = undefined;
 
       for (let j = i + HTOT; j < this.length; j += HTOT) {
@@ -149,7 +148,7 @@ class Histogram extends Float64Array {
       }
 
       for (let j = a + HTOT; j < b; j += HTOT) {
-        let t = (j - a) / (b - a);
+        const t = (j - a) / (b - a);
 
         this[j + HVAL] = (this[a + HVAL] + (this[b + HVAL] - this[a + HVAL]) * t) * interp_penalize;
         this[j + HNUM] = (this[a + HNUM] + (this[b + HNUM] - this[a + HNUM]) * t) * interp_penalize;
@@ -172,7 +171,7 @@ class Histogram extends Float64Array {
 
     this.min = this.max = undefined;
     for (let i = 0; i < this.length; i += HTOT) {
-      let f = this[i + HVAL] / this.tot;
+      const f = this[i + HVAL] / this.tot;
 
       if (this.min === undefined) {
         this.min = this.max = f;
@@ -184,10 +183,10 @@ class Histogram extends Float64Array {
   }
 
   draw(canvas: HTMLCanvasElement, g: CanvasRenderingContext2D): void {
-    let x = 15,
-      y = 15,
-      w = 400,
-      h = 100;
+    const x = 15;
+    const y = 15;
+    const w = 400;
+    const h = 100;
 
     console.log("histogram draw!");
 
@@ -208,10 +207,10 @@ class Histogram extends Float64Array {
 
     g.beginPath();
 
-    let x2 = x,
-      dx = w / this.size;
-    let lasty2 = y + h,
-      lastx2 = x2;
+    let x2 = x;
+    const dx = w / this.size;
+    let lasty2 = y + h;
+    let lastx2 = x2;
     let hsum = 0.0;
 
     for (let i = 0; this.tot > 0 && i < this.length; i += HTOT) {
@@ -220,7 +219,7 @@ class Histogram extends Float64Array {
 
       val = 1.0 - val / this.max;
 
-      let y2 = y + val * h;
+      const y2 = y + val * h;
 
       if (i != 0) {
         g.moveTo(x2 - dx, y + h);

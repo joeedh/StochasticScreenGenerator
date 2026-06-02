@@ -4,22 +4,18 @@ import * as kdtree from "./kdtree.js";
 import reportfunc from "./report.js";
 import * as ui from "./ui.js";
 import type { AppState } from "./app.js";
-var Class = util.Class;
-
+const Class = util.Class;
 // TODO: this is a hack to bridge config values with global variables,
 // delete it after refactoring
-var _configs: object[] = [];
-
-var generators: Array<typeof MaskGenerator> = [];
-let configMap = new Map();
-
-var getConfigKeys = function (cls = _appstate.generator.constructor) {
+const _configs: object[] = [];
+const generators: Array<typeof MaskGenerator> = [];
+const configMap = new Map();
+const getConfigKeys = function (cls = _appstate.generator.constructor) {
   return configMap.get(cls);
 };
-
-var saveConfig = function (config_keys = getConfigKeys()): string {
+const saveConfig = function (config_keys = getConfigKeys()): string {
   let buf = "  {\n";
-  for (let k in config_keys) {
+  for (const k in config_keys) {
     let v = window[k] !== undefined ? window[k] : config_keys;
 
     if (v instanceof ui.Curve) {
@@ -79,8 +75,8 @@ class Mask {
   }
 
   get localpoints() {
-    let ps = this.points;
-    let maskid = this.maskid;
+    const ps = this.points;
+    const maskid = this.maskid;
 
     return (function* () {
       for (let pi = 0; pi < ps.length; pi += PTOT) {
@@ -95,16 +91,16 @@ class Mask {
     }
 
     this.kdtree.clear();
-    let ps = this.points;
+    const ps = this.points;
 
     //for (let pi of this.localpoints) {
     //*
     for (let pi = 0; pi < ps.length; pi += PTOT) {
       if (ps[pi + PMASK] != this.maskid) continue;
       //*/
-      var x = ps[pi],
-        y = ps[pi + 1],
-        mi = ps[pi + PMASK];
+      const x = ps[pi];
+      const y = ps[pi + 1];
+      const mi = ps[pi + PMASK];
 
       this.kdtree.insert(x, y, pi);
     }
@@ -119,7 +115,7 @@ class Mask {
     this.config = config;
 
     //var msize = mask_image.width;
-    var msize: number;
+    let msize: number;
     if (config.XLARGE_MASK) {
       msize = dimen * 8;
     } else if (!config.SMALL_MASK) {
@@ -143,7 +139,7 @@ class Mask {
     this.maskgrid.fill(-1, 0, this.maskgrid.length);
     this.masksize = msize;
 
-    var iview = new Int32Array(this.mask.buffer);
+    const iview = new Int32Array(this.mask.buffer);
     this.mask[0] = this.mask[1] = this.mask[2] = 0;
     this.mask[3] = 0;
     iview.fill(iview[0], 0, iview.length);
@@ -203,9 +199,9 @@ class MaskConfig {
   }
 
   copy() {
-    let mc = new MaskConfig();
+    const mc = new MaskConfig();
 
-    for (let k in this) {
+    for (const k in this) {
       if (typeof this[k] == "function") {
         continue;
       }
@@ -238,8 +234,8 @@ class MaskConfig {
     //XXX I'd like to move away from having config values in the global
     //namespace
 
-    for (let cfg of _configs) {
-      for (let k in cfg) {
+    for (const cfg of _configs) {
+      for (const k in cfg) {
         this[k] = window[k]; //need to update config system to not use window
       }
     }
@@ -352,8 +348,8 @@ class MaskGenerator {
   }
 
   add_mask() {
-    let config = this.config === undefined ? new MaskConfig() : this.config; //XXX should never be undefined
-    let mask = new Mask(config, this.masks.length, this.points);
+    const config = this.config === undefined ? new MaskConfig() : this.config; //XXX should never be undefined
+    const mask = new Mask(config, this.masks.length, this.points);
 
     this.masks.push(mask);
 
@@ -363,12 +359,12 @@ class MaskGenerator {
   static build_ui(gui) {}
 
   get_visible_points(restrict: number, for_fft: boolean, invert: boolean): number[] {
-    var ps2 = [];
-    var ps = this.points;
-    var maxlvl = this.max_level();
+    const ps2 = [];
+    const ps = this.points;
+    const maxlvl = this.max_level();
 
-    for (var i = 0; i < ps.length; i += PTOT) {
-      var gen = ps[i + PGEN] / maxlvl;
+    for (let i = 0; i < ps.length; i += PTOT) {
+      let gen = ps[i + PGEN] / maxlvl;
 
       if (TONE_CURVE != undefined) {
         gen = 1.0 - TONE_CURVE.evaluate(1.0 - gen);
@@ -378,7 +374,7 @@ class MaskGenerator {
         continue;
       }
 
-      for (var j = 0; j < PTOT; j++) {
+      for (let j = 0; j < PTOT; j++) {
         ps2.push(ps[i + j]);
       }
     }
@@ -391,39 +387,38 @@ class MaskGenerator {
   }
 
   update_fscale(adaptive?: boolean): number {
-    var totpoint = this.points.length / PTOT;
+    let totpoint = this.points.length / PTOT;
 
     if (!adaptive) {
       totpoint = this.dimen * this.dimen;
     }
 
     //from PSA
-    var fnorm = 2.0 / Math.sqrt(totpoint);
-    var frange = 10; // Frequency range relative to Nyq. freq. of hexagonal lattice
-    var fsize = Math.floor(frange / fnorm);
+    const fnorm = 2.0 / Math.sqrt(totpoint);
+    const frange = 10; // Frequency range relative to Nyq. freq. of hexagonal lattice
+    const fsize = Math.floor(frange / fnorm);
 
     return this.fscale;
   }
 
   ff_weight(seed: number): number {
     //randomly sample in fft;
-    var steps = 32;
-
-    var err = 0.0;
-    var tot = 0;
-    var ff_rand = this.ff_rand;
+    const steps = 32;
+    let err = 0.0;
+    const tot = 0;
+    const ff_rand = this.ff_rand;
 
     if (seed != undefined) {
       ff_rand.seed(seed);
     }
 
-    for (var i = 0; i < steps; i++) {
-      var x = ff_rand.random(),
-        y = ff_rand.random();
-      var _i = 0;
+    for (let i = 0; i < steps; i++) {
+      let x = ff_rand.random();
+      let y = ff_rand.random();
+      let _i = 0;
 
       while (x * x + y * y > 1.0) {
-        (x = ff_rand.random()), (y = ff_rand.random());
+        ((x = ff_rand.random()), (y = ff_rand.random()));
 
         if (_i++ > 1000) {
           console.log("infinite loop! eek!");
@@ -431,13 +426,12 @@ class MaskGenerator {
         }
       }
 
-      var r = (x - 0.5) * (x - 0.5) + (y - 0.5) * (y - 0.5);
+      let r = (x - 0.5) * (x - 0.5) + (y - 0.5) * (y - 0.5);
       r = r != 0 ? Math.sqrt(r) * 2.0 : r;
 
-      var goal = FFT_CURVE.evaluate(r);
-      var f = this.fft.get(x, y) * 0.5;
-
-      var e = Math.abs(f - goal);
+      const goal = FFT_CURVE.evaluate(r);
+      const f = this.fft.get(x, y) * 0.5;
+      const e = Math.abs(f - goal);
       err += e * e;
     }
 
@@ -453,44 +447,42 @@ class MaskGenerator {
   }
 
   calc_avg_dis(): number {
-    var plen = this.points.length;
-    var ps = this.points;
-    var searchfac = 5.0;
+    const plen = this.points.length;
+    const ps = this.points;
+    const searchfac = 5.0;
+    let avgdis = 0.0;
+    let tot = 0.0;
+    const hr = this.r;
 
-    var avgdis = 0.0,
-      tot = 0.0;
-    var hr = this.r;
-
-    for (var i = 0; i < plen; i += PTOT) {
-      var x = ps[i],
-        y = ps[i + 1],
-        r = ps[i + PR];
-      var gen1 = ps[i + PGEN];
+    for (let i = 0; i < plen; i += PTOT) {
+      const x = ps[i];
+      const y = ps[i + 1];
+      let r = ps[i + PR];
+      const gen1 = ps[i + PGEN];
 
       //in hiearchal mode, r might really be bigger
       r = Math.max(r, hr);
 
-      var searchrad = r * searchfac;
+      const searchrad = r * searchfac;
 
       this.kdtree.forEachPoint(
         x,
         y,
         searchrad,
         function (pi: number) {
-          var x2 = ps[pi],
-            y2 = ps[pi + 1],
-            r2 = ps[pi + PR];
-          var gen2 = ps[pi + PGEN];
+          const x2 = ps[pi];
+          const y2 = ps[pi + 1];
+          let r2 = ps[pi + PR];
+          const gen2 = ps[pi + PGEN];
           r2 = Math.max(r, hr);
 
           if (pi == i) {
             return;
           }
 
-          var dx = x - x2,
-            dy = y - y2;
-
-          var dis = dx * dx + dy * dy;
+          const dx = x - x2;
+          const dy = y - y2;
+          let dis = dx * dx + dy * dy;
           dis = dis != 0.0 ? Math.sqrt(dis) : 0.0;
 
           avgdis += dis;
@@ -506,19 +498,20 @@ class MaskGenerator {
   }
 
   offs_relax() {
-    let ps2 = this.points.slice(0, this.points.length);
-    let ps = this.points;
+    const ps2 = this.points.slice(0, this.points.length);
+    const ps = this.points;
 
     for (let i = 0; i < 12; i++) {
       this.off_relax_intern();
     }
 
-    var msize = this.mask_img.width;
+    const msize = this.mask_img.width;
 
     for (let pi = 0; pi < ps.length; pi += PTOT) {
-      let x, y;
+      let x;
+      let y;
 
-      (x = ps2[pi]), (y = ps2[pi + 1]);
+      ((x = ps2[pi]), (y = ps2[pi + 1]));
 
       x = Math.floor(x * msize) / msize;
       y = Math.floor(y * msize) / msize;
@@ -545,33 +538,31 @@ class MaskGenerator {
 
     //console.log("warning, default implementation");
 
-    var cf = this.config;
-
-    var plen = this.points.length;
-    var ps = this.points;
-    var searchfac = 2.5;
-    var msize = this.mask_img.width;
-
-    var r = this.r;
-    var curgen = this.current_level();
+    const cf = this.config;
+    const plen = this.points.length;
+    const ps = this.points;
+    const searchfac = 2.5;
+    const msize = this.mask_img.width;
+    let r = this.r;
+    let curgen = this.current_level();
     curgen = this.hlvl;
 
-    var maxgen = this.max_level();
-    var hist = new Float64Array(255);
+    const maxgen = this.max_level();
+    const hist = new Float64Array(255);
     hist.fill(0, 0, hist.length);
 
-    for (var i = 0; i < plen; i += PTOT) {
-      var gen = ps[i + PGEN] / maxgen;
-      var ri = ~~(gen * 255 * 0.999999);
+    for (let i = 0; i < plen; i += PTOT) {
+      const gen = ps[i + PGEN] / maxgen;
+      const ri = ~~(gen * 255 * 0.999999);
       hist[ri]++;
     }
 
-    var sum = 0;
-    for (var i = 0; i < hist.length; i++) {
+    let sum = 0;
+    for (let i = 0; i < hist.length; i++) {
       sum += hist[i];
       hist[i] = sum;
     }
-    for (var i = 0; i < hist.length; i++) {
+    for (let i = 0; i < hist.length; i++) {
       hist[i] /= sum;
     }
 
@@ -582,10 +573,10 @@ class MaskGenerator {
     }
 
     function callback(pi: number) {
-      var x2 = ps[pi],
-        y2 = ps[pi + 1],
-        r2 = ps[pi + PR];
-      var gen2 = ps[pi + PGEN];
+      let x2 = ps[pi];
+      let y2 = ps[pi + 1];
+      let r2 = ps[pi + PR];
+      const gen2 = ps[pi + PGEN];
 
       x2 -= _poffs[j][0];
       y2 -= _poffs[j][1];
@@ -593,7 +584,7 @@ class MaskGenerator {
       if (use_avg_dis) r2 = r;
 
       if (cf.GEN_MASK) {
-        var f2 = ~~((gen2 / maxgen) * 255 * 0.99999);
+        let f2 = ~~((gen2 / maxgen) * 255 * 0.99999);
         f2 = hist[f2];
         r2 = Math.sqrt(1.0 / (2 * Math.sqrt(3) * totpoint * f2));
       } else {
@@ -604,7 +595,7 @@ class MaskGenerator {
       //  return;
       //}
 
-      var filterwid = searchrad;
+      const filterwid = searchrad;
 
       //var f1 = gen1/maxgen, f2 = gen2/maxgen;
       //var ratio = cf.GEN_MASK ? f2/(0.00001+f1) : 1.0;
@@ -614,18 +605,17 @@ class MaskGenerator {
         return;
       }
 
-      var dx = x2 - x,
-        dy = y2 - y;
-      var dis = dx * dx + dy * dy;
+      let dx = x2 - x;
+      let dy = y2 - y;
+      let dis = dx * dx + dy * dy;
 
       if (dis == 0 || dis > filterwid * filterwid) {
         return;
       }
 
       dis = Math.sqrt(dis);
-      var r3 = Math.min(r2, r1);
-
-      var w = 1.0 - dis / filterwid;
+      const r3 = Math.min(r2, r1);
+      let w = 1.0 - dis / filterwid;
 
       //w = cf.SPH_CURVE.evaluate(w);
       w = w * w * w;
@@ -633,22 +623,22 @@ class MaskGenerator {
       dx /= dis;
       dy /= dis;
 
-      var fx = x - dx * r3;
-      var fy = y - dy * r3;
+      const fx = x - dx * r3;
+      const fy = y - dy * r3;
 
       sumx += w * fx;
       sumy += w * fy;
       sumtot += w;
     }
 
-    var totpoint = plen / PTOT;
+    const totpoint = plen / PTOT;
 
-    for (var i = 0; i < plen; i += PTOT) {
-      var x = ps[i],
-        y = ps[i + 1],
-        r1 = ps[i + PR];
-      var gen1 = ps[i + PGEN];
-      var hgen1 = ps[i + PD];
+    for (let i = 0; i < plen; i += PTOT) {
+      const x = ps[i];
+      const y = ps[i + 1];
+      let r1 = ps[i + PR];
+      const gen1 = ps[i + PGEN];
+      const hgen1 = ps[i + PD];
 
       if (hgen1 != curgen && cf.RELAX_CURRENT_LEVEL) {
         continue;
@@ -661,7 +651,7 @@ class MaskGenerator {
       else r1 = Math.max(r1, r);
 
       if (cf.GEN_MASK) {
-        var f1 = ~~((gen1 / maxgen) * 255 * 0.99999);
+        let f1 = ~~((gen1 / maxgen) * 255 * 0.99999);
         f1 = hist[f1];
         r1 = Math.sqrt(1.0 / (2 * Math.sqrt(3) * totpoint * f1));
       } else {
@@ -669,14 +659,14 @@ class MaskGenerator {
         r1 = r;
       }
 
-      var searchrad = r1 * searchfac;
-      var sumtot = 1,
-        sumx = x,
-        sumy = y;
+      const searchrad = r1 * searchfac;
+      const sumtot = 1;
+      let sumx = x;
+      let sumy = y;
 
-      for (var j = 0; j < _poffs.length; j++) {
-        var x1 = x + _poffs[j][0],
-          y1 = y + _poffs[j][1];
+      for (let j = 0; j < _poffs.length; j++) {
+        const x1 = x + _poffs[j][0];
+        const y1 = y + _poffs[j][1];
 
         this.kdtree.forEachPoint(x1, y1, searchrad, callback, this);
       }
@@ -684,12 +674,12 @@ class MaskGenerator {
       sumx /= sumtot;
       sumy /= sumtot;
 
-      var fac = 1.0; //cf.GEN_MASK ? 1.0 / (0.3 + f1*f1) : 1.0;
+      const fac = 1.0; //cf.GEN_MASK ? 1.0 / (0.3 + f1*f1) : 1.0;
 
       /*make small force towards grid in small mask mode*/
       if (cf.SMALL_MASK) {
-        let dx = Math.floor(ps[i] * msize + 0.5) / msize - ps[i];
-        let dy = Math.floor(ps[i + 1] * msize + 0.5) / msize - ps[i + 1];
+        const dx = Math.floor(ps[i] * msize + 0.5) / msize - ps[i];
+        const dy = Math.floor(ps[i + 1] * msize + 0.5) / msize - ps[i + 1];
 
         ps[i] += dx * 0.35;
         ps[i + 1] += dy * 0.35;
@@ -745,33 +735,31 @@ class MaskGenerator {
 
     //console.log("warning, default implementation");
 
-    var cf = config === undefined ? this.config : config;
-
-    var plen = this.points.length;
-    var ps = this.points;
-    var searchfac = 2.5;
-    var msize = this.mask_img.width;
-
-    var r = this.r;
-    var curgen = this.current_level();
+    const cf = config === undefined ? this.config : config;
+    const plen = this.points.length;
+    const ps = this.points;
+    const searchfac = 2.5;
+    const msize = this.mask_img.width;
+    let r = this.r;
+    let curgen = this.current_level();
     curgen = this.hlvl;
 
-    var maxgen = this.max_level();
-    var hist = new Float64Array(255);
+    const maxgen = this.max_level();
+    const hist = new Float64Array(255);
     hist.fill(0, 0, hist.length);
 
-    for (var i = 0; i < plen; i += PTOT) {
-      var gen = ps[i + PGEN] / maxgen;
-      var ri = ~~(gen * 255 * 0.999999);
+    for (let i = 0; i < plen; i += PTOT) {
+      const gen = ps[i + PGEN] / maxgen;
+      const ri = ~~(gen * 255 * 0.999999);
       hist[ri]++;
     }
 
-    var sum = 0;
-    for (var i = 0; i < hist.length; i++) {
+    let sum = 0;
+    for (let i = 0; i < hist.length; i++) {
       sum += hist[i];
       hist[i] = sum;
     }
-    for (var i = 0; i < hist.length; i++) {
+    for (let i = 0; i < hist.length; i++) {
       hist[i] /= sum;
     }
 
@@ -782,11 +770,11 @@ class MaskGenerator {
     }
 
     function callback(pi: number) {
-      var x2 = ps[pi],
-        y2 = ps[pi + 1],
-        r2 = ps[pi + PR];
-      var mi2 = ps[pi + PMASK];
-      var gen2 = ps[pi + PGEN];
+      let x2 = ps[pi];
+      let y2 = ps[pi + 1];
+      let r2 = ps[pi + PR];
+      const mi2 = ps[pi + PMASK];
+      const gen2 = ps[pi + PGEN];
 
       if (local_only && mi1 != mi2) {
         return;
@@ -797,7 +785,7 @@ class MaskGenerator {
       if (use_avg_dis) r2 = r;
 
       if (cf.GEN_MASK) {
-        var f2 = ~~((gen2 / maxgen) * 255 * 0.99999);
+        let f2 = ~~((gen2 / maxgen) * 255 * 0.99999);
         f2 = hist[f2];
         r2 = Math.sqrt(1.0 / (2 * Math.sqrt(3) * totpoint * f2));
       } else {
@@ -808,7 +796,7 @@ class MaskGenerator {
         //  return;
       }
 
-      var filterwid = searchrad;
+      const filterwid = searchrad;
 
       //var f1 = gen1/maxgen, f2 = gen2/maxgen;
       //var ratio = cf.GEN_MASK ? f2/(0.00001+f1) : 1.0;
@@ -818,18 +806,17 @@ class MaskGenerator {
         return;
       }
 
-      var dx = x2 - x,
-        dy = y2 - y;
-      var dis = dx * dx + dy * dy;
+      let dx = x2 - x;
+      let dy = y2 - y;
+      let dis = dx * dx + dy * dy;
 
       if (dis == 0 || dis > filterwid * filterwid) {
         return;
       }
 
       dis = Math.sqrt(dis);
-      var r3 = Math.min(r2, r1);
-
-      var w = 1.0 - dis / filterwid;
+      const r3 = Math.min(r2, r1);
+      let w = 1.0 - dis / filterwid;
 
       //w = cf.SPH_CURVE.evaluate(w);
       w = w * w * w;
@@ -840,23 +827,23 @@ class MaskGenerator {
       if (isNaN(dx) || isNaN(dy) || isNaN(dis) || isNaN(w) || isNaN(x) || isNaN(y)) {
         throw new Error("nan!");
       }
-      var fx = x - dx * r3;
-      var fy = y - dy * r3;
+      const fx = x - dx * r3;
+      const fy = y - dy * r3;
 
       sumx += w * fx;
       sumy += w * fy;
       sumtot += w;
     }
 
-    var totpoint = plen / PTOT;
+    const totpoint = plen / PTOT;
 
-    for (var i = 0; i < plen; i += PTOT) {
-      var x = ps[i],
-        y = ps[i + 1],
-        r1 = ps[i + PR];
-      var mi1 = ps[i + PMASK];
-      var gen1 = ps[i + PGEN];
-      var hgen1 = ps[i + PD];
+    for (let i = 0; i < plen; i += PTOT) {
+      const x = ps[i];
+      const y = ps[i + 1];
+      let r1 = ps[i + PR];
+      const mi1 = ps[i + PMASK];
+      const gen1 = ps[i + PGEN];
+      const hgen1 = ps[i + PD];
 
       if (hgen1 != curgen && cf.RELAX_CURRENT_LEVEL) {
         continue;
@@ -869,7 +856,7 @@ class MaskGenerator {
       else r1 = Math.max(r1, r);
 
       if (cf.GEN_MASK) {
-        var f1 = ~~((gen1 / maxgen) * 255 * 0.99999);
+        let f1 = ~~((gen1 / maxgen) * 255 * 0.99999);
         f1 = hist[f1];
         r1 = Math.sqrt(1.0 / (2 * Math.sqrt(3) * totpoint * f1));
       } else {
@@ -887,14 +874,14 @@ class MaskGenerator {
         r1 *= Math.sqrt(this.masks.length);
       }
 
-      var searchrad = r1 * searchfac;
-      var sumtot = 1,
-        sumx = x,
-        sumy = y;
+      const searchrad = r1 * searchfac;
+      const sumtot = 1;
+      let sumx = x;
+      let sumy = y;
 
-      for (var j = 0; j < _poffs.length; j++) {
-        var x1 = x + _poffs[j][0],
-          y1 = y + _poffs[j][1];
+      for (let j = 0; j < _poffs.length; j++) {
+        const x1 = x + _poffs[j][0];
+        const y1 = y + _poffs[j][1];
 
         this.kdtree.forEachPoint(x1, y1, searchrad, callback, this);
       }
@@ -902,7 +889,7 @@ class MaskGenerator {
       sumx /= sumtot;
       sumy /= sumtot;
 
-      var fac = cf.GEN_MASK ? 1.0 / (0.3 + f1 * f1) : 1.0;
+      let fac = cf.GEN_MASK ? 1.0 / (0.3 + f1 * f1) : 1.0;
 
       fac *= speed;
 
@@ -938,11 +925,11 @@ class MaskGenerator {
     console.trace("sort was called!");
     return;
 
-    var plen = this.points.length / PTOT;
-    var index = [];
-    var ps = this.points;
+    const plen = this.points.length / PTOT;
+    const index = [];
+    const ps = this.points;
 
-    for (var i = 0; i < plen; i++) {
+    for (let i = 0; i < plen; i++) {
       index.push(i);
     }
 
@@ -950,9 +937,9 @@ class MaskGenerator {
       return ps[a * PTOT + PGEN] - ps[b * PTOT + PGEN];
     });
 
-    var ps2 = [];
-    for (var i = 0; i < plen; i++) {
-      for (var j = 0; j < PTOT; j++) {
+    const ps2 = [];
+    for (let i = 0; i < plen; i++) {
+      for (let j = 0; j < PTOT; j++) {
         ps2[i * PTOT + j] = ps[index[i] * PTOT + j];
       }
     }
@@ -964,7 +951,7 @@ class MaskGenerator {
   }
 
   _update_mask_pointrefs() {
-    for (let mask of this.masks) {
+    for (const mask of this.masks) {
       mask.points = this.points;
     }
   }
@@ -1000,7 +987,7 @@ class MaskGenerator {
     this.points = [];
     this.kdtree = new kdtree.KDTree([-2, -2, -2], [2, 2, 2]);
 
-    for (let mask of this.masks) {
+    for (const mask of this.masks) {
       mask.reset(this.config, dimen, this.points, mask_image);
     }
 
@@ -1025,22 +1012,22 @@ class MaskGenerator {
       ps : pointset (usually this.points)
     */
   raster_point(mi: number, pi: number, ps?: number[]) {
-    var mscale = SMALL_MASK ? 1 : XLARGE_MASK ? 8 : 4;
-    var config = this.config;
-    var mask = this.masks[mi].mask,
-      msize = this.mask_img.width;
+    const mscale = SMALL_MASK ? 1 : XLARGE_MASK ? 8 : 4;
+    const config = this.config;
+    const mask = this.masks[mi].mask;
+    const msize = this.mask_img.width;
     ps = ps === undefined ? this.points : ps;
 
     if (mi !== ps[pi + PMASK]) return;
 
-    var x = ps[pi],
-      y = ps[pi + 1],
-      gen = ps[pi + PGEN];
-    var color = ps[pi + PCLR];
+    const x = ps[pi];
+    const y = ps[pi + 1];
+    const gen = ps[pi + PGEN];
+    let color = ps[pi + PCLR];
 
     if (gen < 0) return; //skip point
 
-    var d = 1.0 - gen / this.max_level();
+    let d = 1.0 - gen / this.max_level();
 
     //XXX
     //d = 1.0 - (pi) / ps.length;
@@ -1053,8 +1040,8 @@ class MaskGenerator {
       throw new Error("eek! " + d);
     }
 
-    var ix = ps[pi + PIX],
-      iy = ps[pi + PIY];
+    const ix = ps[pi + PIX];
+    const iy = ps[pi + PIY];
     if (ix < 0) return; //dropped point
 
     if (ix < 0 || iy < 0 || ix >= msize || iy >= msize) {
@@ -1064,20 +1051,20 @@ class MaskGenerator {
     //ix = Math.min(Math.max(ix, 0), msize-1);
     //iy = Math.min(Math.max(iy, 0), msize-1);
 
-    var idx = (iy * msize + ix) * 4;
+    const idx = (iy * msize + ix) * 4;
     if (!config.ALLOW_OVERDRAW && mask[idx] != 0) return;
 
     //small offset to signal that a pixel isn't blank in expanded/large masks.
     //didn't want to use alpha for it.
-    let off = config.LARGE_MASK_NONZERO_OFFSET;
+    const off = config.LARGE_MASK_NONZERO_OFFSET;
 
     d = ~~(d * (255 - off)) + off;
 
-    var color = ps[pi + PCLR];
+    let color = ps[pi + PCLR];
     if (config.GEN_CMYK_MASK) {
-      var r = ~~(d * CMYK[color & 3][0] * 255);
-      var g = ~~(d * CMYK[color & 3][1] * 255);
-      var b = ~~(d * CMYK[color & 3][2] * 255);
+      const r = ~~(d * CMYK[color & 3][0] * 255);
+      const g = ~~(d * CMYK[color & 3][1] * 255);
+      const b = ~~(d * CMYK[color & 3][2] * 255);
 
       mask[idx] = r;
       mask[idx + 1] = g;
@@ -1086,8 +1073,8 @@ class MaskGenerator {
       if (0 && this.encode_new_offsets) {
         mask[idx] = d;
 
-        let dx = ps[pi + POFFX],
-          dy = ps[pi + POFFY];
+        let dx = ps[pi + POFFX];
+        let dy = ps[pi + POFFY];
 
         dx *= msize / mscale;
         dy *= msize / mscale;
@@ -1113,59 +1100,58 @@ class MaskGenerator {
       this.mask[1] = 255;
       this.mask[3] = SMALL_MASK ? 255 : 0;
       
-      var iview = new Int32Array(this.mask.buffer);
+      let iview = new Int32Array(this.mask.buffer);
       iview.fill(iview[0], 0, iview.length);
       
-      var plen = ~~(this.points.length/PTOT);
+      let plen = ~~(this.points.length/PTOT);
       
-      for (var i=0; i<plen; i++) {
+      for (let i=0; i<plen; i++) {
         this.raster_point(mi, i);
       }
     }*/
 
   assign_mask_pixels(mi: number) {
     this.masks[mi].maskgrid.fill(-1, 0, this.masks[mi].maskgrid.length);
-    var ps = this.points;
+    const ps = this.points;
 
-    for (var i = 0; i < ps.length; i += PTOT) {
+    for (let i = 0; i < ps.length; i += PTOT) {
       if (ps[i + PMASK] == mi) {
         this.find_mask_pixel(mi, i);
       }
     }
 
     //deal with any empty grid cells
-    var size = this.masks[mi].masksize;
-    var grid = this.masks[mi].maskgrid;
-    var cf = this.config;
+    const size = this.masks[mi].masksize;
+    const grid = this.masks[mi].maskgrid;
+    let cf = this.config;
 
     if (cf.SMALL_MASK && this.dilute_small_mask && size < 256) {
-      var off = cconst.get_searchoff(4);
+      const off = cconst.get_searchoff(4);
       //console.log(this.dilute_small_mask, this, this.__proto__, this.constructor.name);
       //console.trace("glen", grid.length, size, grid[0], off.length);
 
-      var refgrid = new Float64Array(this.masks[mi].maskgrid);
+      const refgrid = new Float64Array(this.masks[mi].maskgrid);
 
-      for (var i = 0; i < grid.length; i++) {
-        var off = cconst.get_searchoff(4);
-
-        var ix = i % size,
-          iy = ~~(i / size);
+      for (let i = 0; i < grid.length; i++) {
+        const off = cconst.get_searchoff(4);
+        const ix = i % size;
+        const iy = ~~(i / size);
         if (grid[i] >= 0) continue;
-        var ok = false;
+        let ok = false;
 
-        for (var j = 0; j < off.length; j++) {
-          var ix1 = ix + off[j][0],
-            iy1 = iy + off[j][1];
+        for (let j = 0; j < off.length; j++) {
+          const ix1 = ix + off[j][0];
+          const iy1 = iy + off[j][1];
 
           if (ok) break;
 
-          for (var k = 0; k < _poffs.length; k++) {
-            var ix2 = (ix1 + _poffs[k][0] * size) % size;
-            var iy2 = (iy1 + _poffs[k][1] * size) % size;
+          for (let k = 0; k < _poffs.length; k++) {
+            const ix2 = (ix1 + _poffs[k][0] * size) % size;
+            const iy2 = (iy1 + _poffs[k][1] * size) % size;
 
             if (ix2 < 0 || iy2 < 0 || ix2 >= size || iy2 >= size) continue;
 
-            var idx = iy2 * size + ix2;
+            const idx = iy2 * size + ix2;
 
             if (Math.random() > 0.9) {
               //console.log("g", ix2, iy2, ix, iy, grid[idx]);
@@ -1182,21 +1168,21 @@ class MaskGenerator {
     }
 
     //raster
-    var mask = this.masks[mi].mask;
-    var msize = this.masks[mi].mask_img.width;
-    var maxgen = this.max_level();
-    var cf = this.config;
+    const mask = this.masks[mi].mask;
+    const msize = this.masks[mi].mask_img.width;
+    const maxgen = this.max_level();
+    let cf = this.config;
 
-    for (var i = 0; i < grid.length; i++) {
-      var ix = i % size,
-        iy = ~~(i / size);
-      var idx = (iy * msize + ix) * 4;
+    for (let i = 0; i < grid.length; i++) {
+      const ix = i % size;
+      const iy = ~~(i / size);
+      const idx = (iy * msize + ix) * 4;
 
       if (grid[i] < 0 || ps[grid[i] + PGEN] < 0) continue;
       if (ps[grid[i] + PMASK] != mi) continue;
 
-      var gen = 1.0 - ps[grid[i] + PGEN] / maxgen;
-      var f;
+      const gen = 1.0 - ps[grid[i] + PGEN] / maxgen;
+      let f;
 
       if (cf.USE_TONE_CURVE && cf.TONE_CURVE) {
         f = 1.0 - cf.TONE_CURVE.evaluate(1.0 - gen);
@@ -1204,11 +1190,11 @@ class MaskGenerator {
         f = gen;
       }
 
-      var color = ps[grid[i] + PCLR];
+      const color = ps[grid[i] + PCLR];
       if (GEN_CMYK_MASK) {
-        var r = ~~(f * CMYK[color & 3][0] * 255);
-        var g = ~~(f * CMYK[color & 3][1] * 255);
-        var b = ~~(f * CMYK[color & 3][2] * 255);
+        const r = ~~(f * CMYK[color & 3][0] * 255);
+        const g = ~~(f * CMYK[color & 3][1] * 255);
+        const b = ~~(f * CMYK[color & 3][2] * 255);
 
         mask[idx] = r;
         mask[idx + 1] = g;
@@ -1222,7 +1208,7 @@ class MaskGenerator {
   }
 
   raster() {
-    for (let mask of this.masks) {
+    for (const mask of this.masks) {
       this.raster_mask(mask.maskid);
     }
   }
@@ -1232,14 +1218,14 @@ class MaskGenerator {
     //this.mask[1] = 255;
     //this.mask[3] = SMALL_MASK ? 255 : 0;
 
-    var iview = new Int32Array(this.masks[mi].mask.buffer);
+    const iview = new Int32Array(this.masks[mi].mask.buffer);
     iview.fill(iview[0], 0, iview.length);
 
     if (this.config.SMALL_MASK) {
       /*
         let mask = this.masks[mi].mask;
         
-        for (var i=0; i<mask.length; i += 4) {
+        for (let i=0; i<mask.length; i += 4) {
           let f = Math.random()*255;
           mask[i] = f;
           mask[i+1] = f;
@@ -1254,24 +1240,24 @@ class MaskGenerator {
       //this.masks[mi].mask[1] = 255;
       //this.masks[mi].mask[3] = SMALL_MASK ? 255 : 0;
 
-      var iview = new Int32Array(this.masks[mi].mask.buffer);
+      const iview = new Int32Array(this.masks[mi].mask.buffer);
       iview.fill(iview[0], 0, iview.length);
       //console.log("raster!");
-      for (var i = 0; i < this.points.length; i += PTOT) {
+      for (let i = 0; i < this.points.length; i += PTOT) {
         this.raster_point(mi, i);
       }
     }
   }
 
   find_mask_pixel(mi: number, pi: number) {
-    var ps = this.points,
-      grid = this.masks[mi].maskgrid;
-    var size = this.masks[mi].masksize;
-    var x = ps[pi],
-      y = ps[pi + 1];
-    var ix = ~~(x * size + 0.0001),
-      iy = ~~(y * size + 0.0001);
-    var idx = iy * size + ix;
+    const ps = this.points;
+    const grid = this.masks[mi].maskgrid;
+    const size = this.masks[mi].masksize;
+    const x = ps[pi];
+    const y = ps[pi + 1];
+    const ix = ~~(x * size + 0.0001);
+    const iy = ~~(y * size + 0.0001);
+    const idx = iy * size + ix;
 
     //ignore if out of bounds
     //if (ix < 0 || iy < 0 || x >= size || y >= size) {
@@ -1285,19 +1271,18 @@ class MaskGenerator {
       return;
     }
 
-    var d = 4;
-    var mindis = 1e17,
-      min = undefined;
-
-    var offs = cconst.get_searchoff(d);
-    for (var i = 0; i < offs.length; i++) {
-      var ix2 = ix + offs[i][0],
-        iy2 = iy + offs[i][1];
+    const d = 4;
+    let mindis = 1e17;
+    let min = undefined;
+    const offs = cconst.get_searchoff(d);
+    for (let i = 0; i < offs.length; i++) {
+      const ix2 = ix + offs[i][0];
+      const iy2 = iy + offs[i][1];
 
       if (ix2 < 0 || iy2 < 0 || ix2 >= size || iy2 >= size) continue;
 
-      var idx = iy2 * size + ix2;
-      var dis = offs[i][0] * offs[i][0] + offs[i][1] * offs[i][1];
+      const idx = iy2 * size + ix2;
+      const dis = offs[i][0] * offs[i][0] + offs[i][1] * offs[i][1];
 
       if (grid[idx] == -1 && (min == undefined || dis < mindis)) {
         min = idx;
@@ -1309,12 +1294,12 @@ class MaskGenerator {
       //console.log("eek!");
       return;
 
-      for (var ix2 = 0; ix2 < size; ix2++) {
-        for (var iy2 = 0; iy2 < size; iy2++) {
+      for (let ix2 = 0; ix2 < size; ix2++) {
+        for (let iy2 = 0; iy2 < size; iy2++) {
           break; //XXX evil loop
 
-          var dis = (ix2 - ix) * (ix2 - ix) + (iy2 - iy) * (iy2 - iy);
-          var idx = iy2 * size + ix2;
+          const dis = (ix2 - ix) * (ix2 - ix) + (iy2 - iy) * (iy2 - iy);
+          const idx = iy2 * size + ix2;
 
           if (grid[idx] == -1 && (min == undefined || dis < mindis)) {
             min = idx;
@@ -1349,11 +1334,11 @@ class MaskGenerator {
       return;
     }
 
-    var this2 = this;
-    var start = util.time_ms();
-    var lasttot = 0;
-    var totsame = 0;
-    var i = 0;
+    const this2 = this;
+    let start = util.time_ms();
+    let lasttot = 0;
+    let totsame = 0;
+    let i = 0;
 
     appstate.timer = window.setInterval(function () {
       if (util.time_ms() - start < 45) {
@@ -1361,8 +1346,8 @@ class MaskGenerator {
       }
 
       if (simple_mode) {
-        var start2 = util.time_ms();
-        var report = 0;
+        const start2 = util.time_ms();
+        let report = 0;
 
         this2.config.update();
 
@@ -1383,8 +1368,8 @@ class MaskGenerator {
         totsame = 0;
       }
 
-      var start2 = util.time_ms();
-      var report = 0;
+      const start2 = util.time_ms();
+      let report = 0;
 
       this2.config.update();
 
@@ -1414,30 +1399,29 @@ class MaskGenerator {
     }
 
     this.kdtree.clear();
-    var ps = this.points;
-
+    const ps = this.points;
     //console.log("regenerating kdtree...");
-    var start = util.time_ms();
+    const start = util.time_ms();
 
-    for (var i = 0; i < ps.length; i += PTOT) {
-      var x = ps[i],
-        y = ps[i + 1];
+    for (let i = 0; i < ps.length; i += PTOT) {
+      const x = ps[i];
+      const y = ps[i + 1];
       this.kdtree.insert(x, y, i);
     }
 
-    for (let mask of this.masks) {
+    for (const mask of this.masks) {
       mask.points = this.points;
       mask.regen_spatial();
     }
 
-    var time = util.time_ms() - start;
+    const time = util.time_ms() - start;
     //console.log("done", time.toFixed(2) + "ms");
 
     return this.kdtree;
   }
 }
 
-var NullGenerator = class NullGenerator extends MaskGenerator {};
+const NullGenerator = class NullGenerator extends MaskGenerator {};
 
 export {
   configMap,

@@ -1,29 +1,25 @@
 import * as util from "./util.js";
-let CurveTypes = {
+const CurveTypes = {
   LINEAR: 0,
   LINEAR_NONUNIFORM: 1,
 };
-
-let OffsetsType = {
+const OffsetsType = {
   FLOAT32: 0,
   UINT16: 1,
 };
-
-let OFFX = 0,
-  OFFY = 1,
-  OFFTOT = 2;
-let NX = 0,
-  NY = 1,
-  NT = 2,
-  NTOT = 3;
-
-let fieldLens = {
+const OFFX = 0;
+const OFFY = 1;
+const OFFTOT = 2;
+const NX = 0;
+const NY = 1;
+const NT = 2;
+const NTOT = 3;
+const fieldLens = {
   [CurveTypes.LINEAR]: OFFTOT,
   [CurveTypes.LINEAR_NONUNIFORM]: NTOT,
 };
-
-let VERSION = 0.003;
-let eval_rets = new util.cachering(() => [0, 0], 64);
+const VERSION = 0.003;
+const eval_rets = new util.cachering(() => [0, 0], 64);
 
 class BinaryEncoder extends Array<number> {
   buffer: ArrayBuffer;
@@ -138,7 +134,7 @@ class BinaryDecoder {
   }
 }
 
-let MaskPoint = class MaskPoint {
+const MaskPoint = class MaskPoint {
   startx: number;
   starty: number;
   id: number;
@@ -197,8 +193,8 @@ let MaskPoint = class MaskPoint {
 
     if (decoder.version < 0.003) {
       this.startx = this.starty = 0.0;
-      let ftot = this.fieldlen,
-        totpoint = this.offsets.length / ftot;
+      const ftot = this.fieldlen;
+      const totpoint = this.offsets.length / ftot;
 
       for (let i = 0; i < this.offsets.length; i += ftot) {
         (this.startx += this.offsets[i]), (this.starty += this.offsets[i + 1]);
@@ -214,8 +210,8 @@ let MaskPoint = class MaskPoint {
   }
 
   encode16(encoder: BinaryEncoder): this {
-    let min = 1e17,
-      max = -1e17;
+    let min = 1e17;
+    let max = -1e17;
     for (let i = 0; i < this.offsets.length; i++) {
       min = Math.min(min, this.offsets[i]);
       max = Math.max(max, this.offsets[i]);
@@ -246,14 +242,14 @@ let MaskPoint = class MaskPoint {
     encoder.int32(this.offsets.length);
     encoder.int32(OffsetsType.FLOAT32);
 
-    for (let f of this.offsets) {
+    for (const f of this.offsets) {
       encoder.float32(f);
     }
   }
 
   decode16(decoder: BinaryDecoder) {
-    let len = decoder.int32();
-    let datatype = decoder.int32();
+    const len = decoder.int32();
+    const datatype = decoder.int32();
 
     //legacy float32 data
     if (datatype == OffsetsType.FLOAT32) {
@@ -265,8 +261,8 @@ let MaskPoint = class MaskPoint {
       return;
     }
 
-    let min = (this.min = decoder.float32());
-    let max = (this.max = decoder.float32());
+    const min = (this.min = decoder.float32());
+    const max = (this.max = decoder.float32());
 
     this.offsets.length = 0;
 
@@ -315,7 +311,7 @@ let MaskPoint = class MaskPoint {
   }
 
   loadJSON(obj): this {
-    for (let k in obj) {
+    for (const k in obj) {
       this[k] = obj[k];
     }
 
@@ -325,10 +321,9 @@ let MaskPoint = class MaskPoint {
   }
 
   compress(): void {
-    let offs = this.offsets;
-    let offs2 = [];
-
-    let fieldlen = this.fieldlen;
+    const offs = this.offsets;
+    const offs2 = [];
+    const fieldlen = this.fieldlen;
 
     //do simple downsample for uniform linear
     if (this.curvetype == CurveTypes.LINEAR) {
@@ -360,25 +355,25 @@ let MaskPoint = class MaskPoint {
     }
 
     for (let i = fieldlen; i < offs.length - fieldlen; i += fieldlen) {
-      let ax = offs2[offs2.length - fieldlen],
-        ay = offs2[offs2.length - fieldlen + 1];
-      let bx = offs[i],
-        by = offs[i + 1];
-      let cx = offs[i + fieldlen],
-        cy = offs[i + fieldlen + 1];
+      const ax = offs2[offs2.length - fieldlen];
+      const ay = offs2[offs2.length - fieldlen + 1];
+      const bx = offs[i];
+      const by = offs[i + 1];
+      const cx = offs[i + fieldlen];
+      const cy = offs[i + fieldlen + 1];
 
       //let t1 = offs2[offs2.length-fieldlen+NT];
       //let t2 = offs[i+NT];
       //let t3 = offs[i+fieldlen+NT];
       //t2 = t3 != t1 ? (t2 - t1) / (t3 - t1) : 0.5;
 
-      let dx1 = cx - ax,
-        dy1 = cy - ay;
-      let dx2 = bx - ax,
-        dy2 = by - ay;
+      let dx1 = cx - ax;
+      let dy1 = cy - ay;
+      const dx2 = bx - ax;
+      const dy2 = by - ay;
 
       let d1 = dx1 * dx1 + dy1 * dy1;
-      let d2 = dx2 * dx2 + dy2 * dy2;
+      const d2 = dx2 * dx2 + dy2 * dy2;
 
       if (d1 > 0.000001) {
         d1 = Math.sqrt(d1);
@@ -392,7 +387,7 @@ let MaskPoint = class MaskPoint {
         //dy2 /= d2;
       }
 
-      let err = Math.abs(dx1 * dy2 - dy1 * dx2);
+      const err = Math.abs(dx1 * dy2 - dy1 * dx2);
 
       if (err < 0.00005 && d1 > 0.001) {
         continue;
@@ -424,18 +419,18 @@ let MaskPoint = class MaskPoint {
   }
 
   linear_nonuniform_search(t: number): number {
-    let offs = this.offsets;
+    const offs = this.offsets;
 
-    let start = 0,
-      end = 0.9999999;
+    let start = 0;
+    let end = 0.9999999;
     let mid;
 
     for (let i = 0; i < 16; i++) {
       mid = (start + end) * 0.5;
 
-      let a = ~~((start * offs.length) / PTOT) * PTOT;
-      let b = ~~((mid * offs.length) / PTOT) * PTOT;
-      let c = ~~((end * offs.length) / PTOT) * PTOT;
+      const a = ~~((start * offs.length) / PTOT) * PTOT;
+      const b = ~~((mid * offs.length) / PTOT) * PTOT;
+      const c = ~~((end * offs.length) / PTOT) * PTOT;
 
       if (offs[b + NT] > t) {
         end = mid;
@@ -444,13 +439,13 @@ let MaskPoint = class MaskPoint {
       }
     }
 
-    let ni = ~~((mid * offs.length) / PTOT) * PTOT;
+    const ni = ~~((mid * offs.length) / PTOT) * PTOT;
     return ni;
   }
 
   evaluate_linear_nonuniform(t: number): number[] {
-    let offs = this.offsets;
-    let ret = eval_rets.next();
+    const offs = this.offsets;
+    const ret = eval_rets.next();
 
     if (offs.length == 0) {
       ret[0] = ret[1] = 0.0;
@@ -471,8 +466,8 @@ let MaskPoint = class MaskPoint {
       return ret;
     }
 
-    let b = a + NTOT;
-    let s = (t - offs[a + NT]) / (offs[b + NT] - offs[a + NT]);
+    const b = a + NTOT;
+    const s = (t - offs[a + NT]) / (offs[b + NT] - offs[a + NT]);
 
     ret[0] = offs[a] + (offs[b] - offs[a]) * s;
     ret[1] = offs[a + 1] + (offs[b + 1] - offs[a + 1]) * s;
@@ -482,11 +477,9 @@ let MaskPoint = class MaskPoint {
 
   evaluate_linear_uniform(t: number): number[] {
     t = Math.min(Math.max(t, 0.0), 0.999999999);
-    let totpoint = this.offsets.length / OFFTOT;
-
-    let a = ~~(t * totpoint) * OFFTOT;
-
-    let ret = eval_rets.next();
+    const totpoint = this.offsets.length / OFFTOT;
+    const a = ~~(t * totpoint) * OFFTOT;
+    const ret = eval_rets.next();
 
     if (a == 0 || a == this.offsets.length - OFFTOT) {
       ret[0] = this.offsets[a];
@@ -495,9 +488,9 @@ let MaskPoint = class MaskPoint {
       return ret;
     }
 
-    let b = a + OFFTOT;
-    let ta = a / this.offsets.length;
-    let s = (t - ta) * totpoint;
+    const b = a + OFFTOT;
+    const ta = a / this.offsets.length;
+    const s = (t - ta) * totpoint;
 
     ret[0] = this.offsets[a] + (this.offsets[b] - this.offsets[a]) * s;
     ret[1] = this.offsets[a + 1] + (this.offsets[b + 1] - this.offsets[a + 1]) * s;
@@ -505,8 +498,7 @@ let MaskPoint = class MaskPoint {
     return ret;
   }
 };
-
-var PointSet = class PointSet {
+const PointSet = class PointSet {
   blocksize: number;
   points: InstanceType<typeof MaskPoint>[];
   inverse_tone_curve: number[];
@@ -525,9 +517,8 @@ var PointSet = class PointSet {
 
   evalInverseTone(s: number): number {
     s = Math.min(Math.max(s, 0.0), 0.9999999);
-    let si = Math.floor(s * this.inverse_tone_curve.length);
-
-    let curve = this.inverse_tone_curve;
+    const si = Math.floor(s * this.inverse_tone_curve.length);
+    const curve = this.inverse_tone_curve;
     if (si < curve.length - 1) {
       let t = si / this.inverse_tone_curve.length;
 
@@ -541,29 +532,27 @@ var PointSet = class PointSet {
 
   fromBinary(buf: string): this {
     buf = atob(buf);
-    let bytes = new Uint8Array(buf.length);
+    const bytes = new Uint8Array(buf.length);
 
     for (let i = 0; i < buf.length; i++) {
       bytes[i] = buf.charCodeAt(i);
     }
 
-    let decoder = new BinaryDecoder(bytes.buffer);
-
-    let version = (decoder.version = decoder.float64());
-
-    let len = decoder.int32();
+    const decoder = new BinaryDecoder(bytes.buffer);
+    const version = (decoder.version = decoder.float64());
+    const len = decoder.int32();
     this.blocksize = decoder.int32();
 
     this.points.length = 0;
     for (let i = 0; i < len; i++) {
-      let p = new MaskPoint();
+      const p = new MaskPoint();
 
       p.fromBinary(decoder);
       this.points.push(p);
     }
 
     if (version > 0.001) {
-      let totcurve = decoder.int32();
+      const totcurve = decoder.int32();
       decoder.int32(); //drop padding bytes
 
       if (totcurve <= 0) {
@@ -571,10 +560,10 @@ var PointSet = class PointSet {
         return this;
       }
 
-      let curve = (this.inverse_tone_curve = []);
+      const curve = (this.inverse_tone_curve = []);
 
       for (let i = 0; i < totcurve; i++) {
-        let f = decoder.uint16() / 65535;
+        const f = decoder.uint16() / 65535;
 
         curve.push(f);
       }
@@ -584,24 +573,24 @@ var PointSet = class PointSet {
   }
 
   toBinary(): BinaryEncoder {
-    let encoder = new BinaryEncoder();
+    const encoder = new BinaryEncoder();
 
     encoder.float64(VERSION);
 
     encoder.int32(this.points.length);
     encoder.int32(this.blocksize);
 
-    for (let p of this.points) {
+    for (const p of this.points) {
       p.toBinary(encoder);
     }
 
-    let curve = this.inverse_tone_curve;
+    const curve = this.inverse_tone_curve;
 
     encoder.int32(curve.length);
     encoder.int32(0.0); //padding
 
     for (let i = 0; i < curve.length; i++) {
-      let f = ~~(Math.min(Math.max(curve[i], 0.0), 1.0) * 65535);
+      const f = ~~(Math.min(Math.max(curve[i], 0.0), 1.0) * 65535);
 
       encoder.uint16(f);
     }
@@ -614,7 +603,7 @@ var PointSet = class PointSet {
     this.blocksize = obj.blocksize;
 
     for (let i = 0; i < this.points; i++) {
-      let p = new MaskPoint();
+      const p = new MaskPoint();
       p.loadJSON(obj);
 
       this.points[i] = p;

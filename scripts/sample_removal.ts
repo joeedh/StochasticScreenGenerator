@@ -3,8 +3,8 @@ import * as cconst from "./const.js";
 import * as sinterface from "./interface.js";
 import type { AppState } from "./app.js";
 import type { UI } from "./ui.js";
-var Class = util.Class;
-var MaskGenerator = sinterface.MaskGenerator;
+const Class = util.Class;
+const MaskGenerator = sinterface.MaskGenerator;
 
 class RemovalGenerator extends MaskGenerator {
   constructor(appstate?: AppState) {

@@ -35,13 +35,12 @@ if (Array.prototype.reject === undefined) {
 
 if (window.Symbol == undefined) {
   //eek!
-  var sym_registry = {};
+  const sym_registry = {};
 
   window.Symbol = (function () {
     //a micro module
-    var key_idgen = 1;
-
-    var Symbol = function (key) {
+    let key_idgen = 1;
+    const Symbol = function (key) {
       return "$__" + key + "_" + key_idgen++ + "__$";
     };
 
@@ -55,7 +54,7 @@ if (window.Symbol == undefined) {
     };
 
     Symbol.keyFor = function (sym) {
-      for (var k in Symbol._sym_registry) {
+      for (const k in Symbol._sym_registry) {
         if (_sym_registry[k] == sym) return k;
       }
     };
@@ -70,14 +69,14 @@ if (window.Symbol == undefined) {
 }
 
 window.list = function list(iter) {
-  var ret = [];
+  const ret = [];
 
   if (typeof iter == "string") {
     iter = new String();
   }
 
   if (Symbol.iterator in iter) {
-    for (var item of iter) {
+    for (const item of iter) {
       ret.push(item);
     }
   } else {
@@ -100,7 +99,7 @@ ArrayIter.prototype[Symbol.iterator] = function () {
 };
 
 ArrayIter.prototype.next = function () {
-  var ret = this.ret;
+  const ret = this.ret;
 
   if (this.i >= this.array.length) {
     ret.done = true;
@@ -162,7 +161,7 @@ if (Array.prototype.pop_i == undefined) {
 
 if (Array.prototype.remove == undefined) {
   Array.prototype.remove = function (item, suppress_error) {
-    var i = this.indexOf(item);
+    const i = this.indexOf(item);
 
     if (i < 0) {
       if (suppress_error) console.trace("Warning: item not in array", item);

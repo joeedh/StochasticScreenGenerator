@@ -22,9 +22,9 @@ HeapQueue.prototype.peek = function (this: HeapQueue): number {
 HeapQueue.prototype.push = function (this: HeapQueue, value: number): number {
   this.data.push(value);
 
-  var pos = this.data.length - 1,
-    parent,
-    x;
+  let pos = this.data.length - 1;
+  let parent;
+  let x;
 
   while (pos > 0) {
     parent = (pos - 1) >>> 1;
@@ -38,16 +38,16 @@ HeapQueue.prototype.push = function (this: HeapQueue, value: number): number {
   return this.length++;
 };
 HeapQueue.prototype.pop = function (this: HeapQueue): number {
-  var last_val = this.data.pop(),
-    ret = this.data[0];
+  const last_val = this.data.pop();
+  let ret = this.data[0];
   if (this.data.length > 0) {
     this.data[0] = last_val;
-    var pos = 0,
-      last = this.data.length - 1,
-      left,
-      right,
-      minIndex,
-      x;
+    let pos = 0;
+    const last = this.data.length - 1;
+    let left;
+    let right;
+    let minIndex;
+    let x;
     while (1) {
       left = (pos << 1) + 1;
       right = left + 1;

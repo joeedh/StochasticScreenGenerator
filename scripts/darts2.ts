@@ -4,20 +4,17 @@ import * as sinterface from "./interface.js";
 import type { AppState } from "./app.js";
 import type { UI } from "./ui.js";
 import * as fft from "./fft.js";
-var Class = util.Class;
-var MaskGenerator = sinterface.MaskGenerator;
-
-var CX = 0,
-  CY = 1,
-  CIX = 2,
-  CIY = 3,
-  CTOT = 4;
-
-let config = {
+const Class = util.Class;
+const MaskGenerator = sinterface.MaskGenerator;
+const CX = 0;
+const CY = 1;
+const CIX = 2;
+const CIY = 3;
+const CTOT = 4;
+const config = {
   TOTMASK: 1,
 };
-
-var Darts2Generator = class Darts2Generator extends MaskGenerator {
+const Darts2Generator = class Darts2Generator extends MaskGenerator {
   level_r_decay: number;
   level: number;
   current_mask: number;
@@ -35,7 +32,7 @@ var Darts2Generator = class Darts2Generator extends MaskGenerator {
   }
 
   static build_ui(gui): void {
-    let panel = gui.panel("Dart2");
+    const panel = gui.panel("Dart2");
 
     panel.slider("TOTMASK", "Mask Count", 1, 1, 6, 1, true, true);
   }
@@ -76,14 +73,14 @@ var Darts2Generator = class Darts2Generator extends MaskGenerator {
 
     if (!ALIGN_GRID) return;
 
-    var cf = this.config;
-    var size = this.dimen;
+    const cf = this.config;
+    const size = this.dimen;
 
     g.strokeStyle = "grey";
 
     g.beginPath();
-    var dx = 1.0 / size;
-    for (var i = 0; i < size; i++) {
+    const dx = 1.0 / size;
+    for (let i = 0; i < size; i++) {
       g.moveTo(i * dx, 0);
       g.lineTo(i * dx, 1);
 
@@ -96,7 +93,7 @@ var Darts2Generator = class Darts2Generator extends MaskGenerator {
   reset(size: number, appstate: AppState, mask_image: ImageData): void {
     super.reset(size, appstate, mask_image);
 
-    let cf = this.config;
+    const cf = this.config;
     this.gen_masks(cf.TOTMASK);
 
     this.current_mask = 0;
@@ -105,18 +102,18 @@ var Darts2Generator = class Darts2Generator extends MaskGenerator {
 
     this.dimen = size;
 
-    let totpoint = (this.totpoint = ~~(size * size * 0.85 * cf.TOTMASK));
+    const totpoint = (this.totpoint = ~~(size * size * 0.85 * cf.TOTMASK));
 
     this.final_r = this.r = Math.sqrt(0.5 / (Math.sqrt(3) * 2 * totpoint));
 
     //this.final_r = 1.0 / (Math.sqrt(1.5)*size);
 
-    let levels = (this.levels = new Array(HIEARCHIAL_LEVELS));
-    let sumlevels = (this.sumlevels = new Array(HIEARCHIAL_LEVELS));
-    let totlevel = 0,
-      level;
+    const levels = (this.levels = new Array(HIEARCHIAL_LEVELS));
+    const sumlevels = (this.sumlevels = new Array(HIEARCHIAL_LEVELS));
+    let totlevel = 0;
+    let level;
 
-    let pw = Math.pow(HIEARCHIAL_SCALE, 1.0 / levels.length);
+    const pw = Math.pow(HIEARCHIAL_SCALE, 1.0 / levels.length);
     window.pw = pw;
 
     level = pw;
@@ -142,9 +139,9 @@ var Darts2Generator = class Darts2Generator extends MaskGenerator {
   }
 
   step(custom_steps?: number, noreport?: boolean): void {
-    let steps = custom_steps === undefined ? STEPS : custom_steps;
-    let ps = this.points;
-    let size = this.dimen;
+    const steps = custom_steps === undefined ? STEPS : custom_steps;
+    const ps = this.points;
+    const size = this.dimen;
 
     //this.final_r = 1.0 / (Math.sqrt(1.5)*size);
     //let r1 = 1.0 / (Math.sqrt(1.5)*size);
@@ -153,19 +150,17 @@ var Darts2Generator = class Darts2Generator extends MaskGenerator {
       return;
     }
 
-    let totpoint = this.sumlevels[this.level] + 1;
-    let totpoint2 = totpoint * this.masks.length;
-
+    const totpoint = this.sumlevels[this.level] + 1;
+    const totpoint2 = totpoint * this.masks.length;
     //let totpoint = this.sumlevels[Math.max(this.level-1, 0)];
 
-    let r1 = 2.35 * Math.sqrt(0.5 / (Math.sqrt(3) * 2 * totpoint)) * this.level_r_decay;
-    let levelr =
+    const r1 = 2.35 * Math.sqrt(0.5 / (Math.sqrt(3) * 2 * totpoint)) * this.level_r_decay;
+    const levelr =
       2.35 *
       Math.sqrt(0.5 / (Math.sqrt(3) * 2 * (this.levels[this.level] + 1))) *
       this.level_r_decay;
-
-    let r1b = 2.35 * Math.sqrt(0.5 / (Math.sqrt(3) * 2 * totpoint2)) * this.level_r_decay;
-    let levelrb =
+    const r1b = 2.35 * Math.sqrt(0.5 / (Math.sqrt(3) * 2 * totpoint2)) * this.level_r_decay;
+    const levelrb =
       2.35 *
       Math.sqrt(0.5 / (Math.sqrt(3) * 2 * this.masks.length * (this.levels[this.level] + 1))) *
       this.level_r_decay;
@@ -177,21 +172,28 @@ var Darts2Generator = class Darts2Generator extends MaskGenerator {
       console.log("this.level_r_decay:", this.level_r_decay.toFixed(4));
     }
 
-    let cw = this.mask_img.width;
-    let ch = this.mask_img.height;
-    let x1, y1, mi, mask, pi, found, mindis, off;
-    let searchr, stage2, searchr2;
+    const cw = this.mask_img.width;
+    const ch = this.mask_img.height;
+    let x1;
+    let y1;
+    let mi;
+    let mask;
+    let pi;
+    let found;
+    let mindis;
+    let off;
+    let searchr;
+    let stage2;
+    let searchr2;
 
-    let callback = (pi2) => {
-      let x2 = ps[pi2],
-        y2 = ps[pi2 + 1],
-        r2 = ps[pi2 + 2],
-        gen2 = ps[pi2 + PD];
-
-      let dx = x1 + off[0] - x2;
-      let dy = y1 + off[1] - y2;
-
-      let lsqr = dx * dx + dy * dy;
+    const callback = (pi2) => {
+      const x2 = ps[pi2];
+      const y2 = ps[pi2 + 1];
+      const r2 = ps[pi2 + 2];
+      const gen2 = ps[pi2 + PD];
+      const dx = x1 + off[0] - x2;
+      const dy = y1 + off[1] - y2;
+      const lsqr = dx * dx + dy * dy;
 
       if (lsqr < searchr * searchr && gen2 == this.level) {
         found = true;
@@ -247,7 +249,7 @@ var Darts2Generator = class Darts2Generator extends MaskGenerator {
         if (found) break;
 
         if (window.LIMIT_DISTANCE && mindis != 10000) {
-          let r3 = r1 + r1 * DISTANCE_LIMIT;
+          const r3 = r1 + r1 * DISTANCE_LIMIT;
 
           if (mindis > r3 * r3) {
             found = true;

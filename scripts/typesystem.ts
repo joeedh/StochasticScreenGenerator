@@ -5,17 +5,15 @@ function ClassSetter(func: Function) {
   this.func = func;
 }
 
-var prototype_idgen = 1;
-var defined_classes: Function[] = [];
-
-var StaticMethod = function StaticMethod(func: Function) {
+let prototype_idgen = 1;
+const defined_classes: Function[] = [];
+const StaticMethod = function StaticMethod(func: Function) {
   this.func = func;
 };
-
-var handle_statics = function (cls: Function, parent: Function) {
-  for (var k in cls.prototype) {
+const handle_statics = function (cls: Function, parent: Function) {
+  for (const k in cls.prototype) {
     if (cls.prototype[k] instanceof StaticMethod) {
-      var func = cls.prototype[k];
+      const func = cls.prototype[k];
 
       delete cls.prototype[k];
       cls[k] = func.func;
@@ -23,8 +21,8 @@ var handle_statics = function (cls: Function, parent: Function) {
   }
 
   if (parent != undefined) {
-    for (var k in parent) {
-      var v = parent[k];
+    for (const k in parent) {
+      const v = parent[k];
 
       //only inherit static methods added to parent with this module
       if ((v == undefined || "_is_static_method" in v) && !(k in cls)) {
@@ -33,9 +31,8 @@ var handle_statics = function (cls: Function, parent: Function) {
     }
   }
 };
-
-var init_prototype = function init_prototype(cls: Function, proto: object) {
-  for (var k in proto) {
+const init_prototype = function init_prototype(cls: Function, proto: object) {
+  for (const k in proto) {
     cls.prototype[k] = proto[k];
   }
 
@@ -51,17 +48,15 @@ var init_prototype = function init_prototype(cls: Function, proto: object) {
 
   return cls.prototype;
 };
-
-var inherit = function inherit(cls: Function, parent: Function, proto: object) {
+const inherit = function inherit(cls: Function, parent: Function, proto: object) {
   cls.prototype = Object.create(parent.prototype);
   init_prototype(cls, proto);
 
   return cls.prototype;
 };
-
-var Class = function Class(methods) {
-  var construct = undefined;
-  var parent = undefined;
+const Class = function Class(methods) {
+  let construct = undefined;
+  let parent = undefined;
 
   if (arguments.length > 1) {
     //a parent was passed in
@@ -70,8 +65,8 @@ var Class = function Class(methods) {
     methods = arguments[1];
   }
 
-  for (var i = 0; i < methods.length; i++) {
-    var f = methods[i];
+  for (let i = 0; i < methods.length; i++) {
+    const f = methods[i];
 
     if (f.name == "constructor") {
       construct = f;
@@ -103,15 +98,14 @@ var Class = function Class(methods) {
   construct.__parent__ = parent;
   construct.__statics__ = [];
 
-  var getters = {};
-  var setters = {};
-  var getset = {};
-
-  var statics = {};
+  const getters = {};
+  const setters = {};
+  const getset = {};
+  const statics = {};
 
   //handle getters/setters
-  for (var i = 0; i < methods.length; i++) {
-    var f = methods[i];
+  for (let i = 0; i < methods.length; i++) {
+    const f = methods[i];
 
     if (f instanceof ClassSetter) {
       setters[f.func.name] = f.func;
@@ -124,12 +118,12 @@ var Class = function Class(methods) {
     }
   }
 
-  for (var k in statics) {
+  for (const k in statics) {
     construct[k] = statics[k];
   }
 
-  for (var k in getset) {
-    var def = {
+  for (const k in getset) {
+    const def = {
       enumerable: false,
       configurable: true,
       get: getters[k],
@@ -143,8 +137,8 @@ var Class = function Class(methods) {
 
   if (parent != undefined) construct.__parent__ = parent;
 
-  for (var i = 0; i < methods.length; i++) {
-    var f = methods[i];
+  for (let i = 0; i < methods.length; i++) {
+    const f = methods[i];
 
     if (f instanceof ClassGetter || f instanceof ClassSetter) continue;
 
@@ -161,7 +155,7 @@ Class.setter = Class.set = function (func: Function) {
   return new ClassSetter(func);
 };
 
-var static_method = function static_method(func: Function) {
+const static_method = function static_method(func: Function) {
   func._is_static_method = true;
   return new StaticMethod(func);
 };
@@ -171,8 +165,8 @@ Class.static = Class.static_method = function (func: Function) {
   return new StaticMethod(func);
 };
 
-var mixin = function mixin(cls: Function, parent: Function) {
-  for (var k in parent.prototype) {
+const mixin = function mixin(cls: Function, parent: Function) {
+  for (const k in parent.prototype) {
     if (!(k in cls.prototype)) {
       cls.prototype[k] = parent.prototype[k];
     }

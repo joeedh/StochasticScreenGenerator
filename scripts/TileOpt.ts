@@ -4,12 +4,11 @@ import * as sinterface from "./interface.js";
 import type { AppState } from "./app.js";
 import type { UI } from "./ui.js";
 import * as cconst from "./const.js";
-let config = {
+const config = {
   NUM_TILES: 5,
   TEST_TILES: 15,
 };
-
-let Tile = class Tile {
+const Tile = class Tile {
   idx: number;
   points: number[];
 
@@ -18,8 +17,7 @@ let Tile = class Tile {
     this.points = [];
   }
 };
-
-let TileOptGenerator = class TileOptGenerator extends sinterface.MaskGenerator {
+const TileOptGenerator = class TileOptGenerator extends sinterface.MaskGenerator {
   tiles: Array<InstanceType<typeof Tile>>;
   instances: Array<{ tile: InstanceType<typeof Tile>; tx: number; ty: number }>;
   numtiles: number;
@@ -39,7 +37,7 @@ let TileOptGenerator = class TileOptGenerator extends sinterface.MaskGenerator {
   }
 
   static build_ui(gui: any) {
-    var panel2 = gui.panel("Tile Opt");
+    const panel2 = gui.panel("Tile Opt");
     panel2.slider("NUM_TILES", "Tiles", 5, 1, 15, 1, true);
     panel2.slider("TEST_TILES", "Test Tiles", 5, 1, 35, 1, true);
   }
@@ -56,21 +54,20 @@ let TileOptGenerator = class TileOptGenerator extends sinterface.MaskGenerator {
     this.instances = [];
 
     for (let ti = 0; ti < this.numtiles; ti++) {
-      let r = this.get_radius();
-      let tile = new Tile(ti);
+      const r = this.get_radius();
+      const tile = new Tile(ti);
 
       this.tiles.push(tile);
 
       for (let i = 0; i < size * size; i++) {
-        let x = util.random();
-        let y = util.random();
-
-        let pi = tile.points.length;
+        const x = util.random();
+        const y = util.random();
+        const pi = tile.points.length;
         for (let j = 0; j < PTOT; j++) {
           tile.points.push(0.0);
         }
 
-        let gen = ti * size * size + i;
+        const gen = ti * size * size + i;
 
         tile.points[pi + PX] = x;
         tile.points[pi + PY] = y;
@@ -103,39 +100,33 @@ let TileOptGenerator = class TileOptGenerator extends sinterface.MaskGenerator {
     util.seed(0);
 
     this.points.length = 0;
-    let ps = this.points;
-    let r = this.get_radius();
-    let dimen = this.dimen;
+    const ps = this.points;
+    const r = this.get_radius();
+    const dimen = this.dimen;
 
     let cx = (this.celldimen = this.testtiles);
 
     cx = Math.max(cx, 1);
-    let cellsize = (this.cellsize = 1.0 / cx);
+    const cellsize = (this.cellsize = 1.0 / cx);
 
     for (let i = 0; i < cx * cx; i++) {
-      let tx = i % cx,
-        ty = ~~(i / cx);
-
-      let fx = (tx / this.numtiles) * 5.0;
-      let fy = (ty / this.numtiles) * 5.0;
-
-      let dx = Math.tent(fx);
-      let dy = Math.tent(fy);
-      let seed = Math.PI / 4.0;
-
-      let dx2 = Math.cos(seed) * dx + Math.sin(seed) * dy;
-      let dy2 = Math.cos(seed) * dy - Math.sin(seed) * dx;
-
-      let f = Math.sqrt(dx2 * dx + dy2 * dy);
-
-      let a = ~~(f * this.numtiles);
+      const tx = i % cx;
+      const ty = ~~(i / cx);
+      const fx = (tx / this.numtiles) * 5.0;
+      const fy = (ty / this.numtiles) * 5.0;
+      const dx = Math.tent(fx);
+      const dy = Math.tent(fy);
+      const seed = Math.PI / 4.0;
+      const dx2 = Math.cos(seed) * dx + Math.sin(seed) * dy;
+      const dy2 = Math.cos(seed) * dy - Math.sin(seed) * dx;
+      const f = Math.sqrt(dx2 * dx + dy2 * dy);
+      const a = ~~(f * this.numtiles);
       let tt = (i / (cx * cx)) * this.numtiles * this.numtiles * 6.05;
       tt += a;
       tt = ~~tt;
 
-      let ti = tt % this.tiles.length;
-
-      let tile = this.tiles[ti];
+      const ti = tt % this.tiles.length;
+      const tile = this.tiles[ti];
 
       this.instances.push({
         tile,
@@ -143,9 +134,9 @@ let TileOptGenerator = class TileOptGenerator extends sinterface.MaskGenerator {
         ty,
       });
 
-      let ps2 = tile.points;
+      const ps2 = tile.points;
       for (let pi1 = 0; pi1 < ps2.length; pi1 += PTOT) {
-        let pi2 = ps.length;
+        const pi2 = ps.length;
 
         for (let k = 0; k < PTOT; k++) {
           ps.push(ps2[pi1 + k]);
@@ -178,32 +169,30 @@ let TileOptGenerator = class TileOptGenerator extends sinterface.MaskGenerator {
   relax() {
     super.relax(...arguments);
 
-    let cellsize = this.cellsize;
+    const cellsize = this.cellsize;
 
-    for (let tile of this.tiles) {
-      let ps = tile.points;
+    for (const tile of this.tiles) {
+      const ps = tile.points;
       for (let pi = 0; pi < ps.length; pi += PTOT) {
         ps[pi + POLDX] = 0;
       }
     }
 
-    let ps = this.points;
+    const ps = this.points;
     for (let pi = 0; pi < ps.length; pi += PTOT) {
-      let x = ps[pi],
-        y = ps[pi + 1];
+      let x = ps[pi];
+      let y = ps[pi + 1];
 
-      let ti = ps[pi + PDX];
-      let pi1 = ps[pi + PDY];
-
-      let ox = ps[pi + POX];
-      let oy = ps[pi + POY];
-
-      let tile = this.tiles[ti];
+      const ti = ps[pi + PDX];
+      const pi1 = ps[pi + PDY];
+      const ox = ps[pi + POX];
+      const oy = ps[pi + POY];
+      const tile = this.tiles[ti];
 
       x = (x - ox) / cellsize;
       y = (y - oy) / cellsize;
 
-      let ps2 = tile.points;
+      const ps2 = tile.points;
       if (ps2[pi1 + POLDX] == 0) {
         ps2[pi1 + PX] = ps2[pi1 + PY] = 0.0;
       }
@@ -214,8 +203,8 @@ let TileOptGenerator = class TileOptGenerator extends sinterface.MaskGenerator {
       ps2[pi1 + POLDX] += 1.0;
     }
 
-    for (let tile of this.tiles) {
-      let ps = tile.points;
+    for (const tile of this.tiles) {
+      const ps = tile.points;
       for (let pi = 0; pi < ps.length; pi += PTOT) {
         if (ps[pi + POLDX] > 0) {
           ps[pi + PX] /= ps[pi + POLDX];
@@ -227,17 +216,14 @@ let TileOptGenerator = class TileOptGenerator extends sinterface.MaskGenerator {
     }
 
     for (let pi = 0; pi < ps.length; pi += PTOT) {
-      let x = ps[pi],
-        y = ps[pi + 1];
-
-      let ti = ps[pi + PDX];
-      let pi1 = ps[pi + PDY];
-
-      let ox = ps[pi + POX];
-      let oy = ps[pi + POY];
-
-      let tile = this.tiles[ti];
-      let ps2 = tile.points;
+      const x = ps[pi];
+      const y = ps[pi + 1];
+      const ti = ps[pi + PDX];
+      const pi1 = ps[pi + PDY];
+      const ox = ps[pi + POX];
+      const oy = ps[pi + POY];
+      const tile = this.tiles[ti];
+      const ps2 = tile.points;
 
       ps[pi + PX] = ps2[pi1 + PX] * cellsize + ox;
       ps[pi + PY] = ps2[pi1 + PY] * cellsize + oy;
@@ -255,21 +241,20 @@ let TileOptGenerator = class TileOptGenerator extends sinterface.MaskGenerator {
     g.rect(0, 0, 1, 1);
     g.stroke();
 
-    let cx = this.celldimen;
-    let cellsize = this.cellsize;
+    const cx = this.celldimen;
+    const cellsize = this.cellsize;
 
-    for (let inst of this.instances) {
-      let tile = inst.tile;
-      let tx = inst.tx * cellsize;
-      let ty = inst.ty * cellsize;
-
-      let i1 = tile.idx;
+    for (const inst of this.instances) {
+      const tile = inst.tile;
+      const tx = inst.tx * cellsize;
+      const ty = inst.ty * cellsize;
+      const i1 = tile.idx;
 
       g.beginPath();
       g.rect(tx, ty, cellsize, cellsize);
       g.stroke();
 
-      let f = Math.fract(i1 * 0.1234 * Math.sqrt(3.0));
+      const f = Math.fract(i1 * 0.1234 * Math.sqrt(3.0));
       let r = Math.fract(f * 3.0) * 255;
       let g1 = Math.fract(f * 5.0 + 0.5) * 255;
       let b = Math.fract(f * 4.5 + 0.25) * 255;
