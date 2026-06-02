@@ -44,7 +44,9 @@ class RandomArray<T> extends Array<T> {
       }
     }
 
-    this.pop_i(item);
+    // NOTE: the original JS passes `item` (not the index `i`) here; preserved
+    // verbatim to keep deterministic output byte-identical. See pop_i above.
+    this.pop_i(item as unknown as number);
   }
 }
 typesystem.registerClass(RandomArray);
@@ -114,6 +116,13 @@ class SetIter {
 
 var EmptySlot = {};
 
+// The Symbol.keystr identity hook returns a string (primitives) or a numeric
+// prototype id (Class()/registerClass); object keys coerce to string anyway, so
+// normalize to string for the keys maps below.
+function keystrOf(item: object): string {
+  return "" + (item as Record<symbol, () => unknown>)[Symbol.keystr]();
+}
+
 class set {
   items: object[];
   keys: Record<string, number>;
@@ -127,23 +136,18 @@ class set {
 
     this.length = 0;
 
-    if (typeof input == "string") {
-      input = new String(input);
+    if (input == undefined) {
+      return;
     }
 
-    if (input != undefined) {
-      if (Symbol.iterator in input) {
-        for (const item of input) {
-          this.add(item);
-        }
-      } else if ("forEach" in input) {
-        input.forEach(function (item) {
-          this.add(item);
-        }, this);
-      } else if (input instanceof Array) {
-        for (let i = 0; i < input.length; i++) {
-          this.add(input[i]);
-        }
+    if (typeof input == "string") {
+      for (const ch of input) {
+        this.add(ch as unknown as object);
+      }
+    } else {
+      // arrays and any other iterable
+      for (const item of input as Iterable<object>) {
+        this.add(item);
       }
     }
   }
@@ -153,12 +157,12 @@ class set {
   }
 
   add(item: object) {
-    const key = item[Symbol.keystr]();
+    const key = keystrOf(item);
 
     if (key in this.keys) return;
 
     if (this.freelist.length > 0) {
-      const i = this.freelist.pop();
+      const i = this.freelist.pop()!;
 
       this.keys[key] = i;
       this.items[i] = item;
@@ -173,7 +177,7 @@ class set {
   }
 
   remove(item: object) {
-    const key = item[Symbol.keystr]();
+    const key = keystrOf(item);
 
     if (!(key in this.keys)) {
       console.trace("Warning, item", item, "is not in set");
@@ -190,7 +194,7 @@ class set {
   }
 
   has(item: object) {
-    return item[Symbol.keystr]() in this.keys;
+    return keystrOf(item) in this.keys;
   }
 
   forEach(func: (item: object) => void, thisvar?: object) {
@@ -218,50 +222,48 @@ class hashtable {
   }
 
   set(key: object, val: object) {
-    key = key[Symbol.keystr]();
+    const ks = keystrOf(key);
 
     let i;
-    if (!(key in this._keys)) {
+    if (!(ks in this._keys)) {
       i = this.items.length;
-      this.items.push(0);
-      this._keys[key] = i;
+      this.items.push(0 as unknown as object);
+      this._keys[ks] = i;
 
       this.length++;
     } else {
-      i = this._keys[key];
+      i = this._keys[ks];
     }
 
     this.items[i] = val;
   }
 
   remove(key: object) {
-    key = key[Symbol.keystr]();
+    const ks = keystrOf(key);
 
-    if (!(key in this._keys)) {
-      console.trace("Warning, key not in hashtable:", key);
+    if (!(ks in this._keys)) {
+      console.trace("Warning, key not in hashtable:", ks);
       return;
     }
 
-    const i = this._keys[key];
+    const i = this._keys[ks];
     this.items[i] = _hash_null;
-    delete this._keys[key];
+    delete this._keys[ks];
     this.length--;
   }
 
   has(key: object) {
-    key = key[Symbol.keystr]();
-
-    return key in this._keys;
+    return keystrOf(key) in this._keys;
   }
 
   get(key: object) {
-    key = key[Symbol.keystr]();
-    if (!(key in this._keys)) {
-      console.trace("Warning, item not in hash", key);
+    const ks = keystrOf(key);
+    if (!(ks in this._keys)) {
+      console.trace("Warning, item not in hash", ks);
       return undefined;
     }
 
-    return this.items[this._keys[key]];
+    return this.items[this._keys[ks]];
   }
 
   add(key: object, val: object) {
@@ -355,7 +357,7 @@ function get_callstack(err?: Error): string[] {
         //callstack.shift();
       }
       isCallstackPopulated = true;
-    } else if (window.opera && e.message) {
+    } else if (window.opera && err?.message) {
       //Opera
       const lines = err.message.split("\n");
       const len = lines.length;
@@ -397,8 +399,9 @@ function get_callstack(err?: Error): string[] {
 }
 
 const print_stack = function print_stack(err?: Error) {
+  let cs: string[];
   try {
-    const cs = get_callstack(err);
+    cs = get_callstack(err);
   } catch (err2) {
     console.log("Could not fetch call stack.");
     return;
@@ -419,7 +422,7 @@ const fetch_file = function fetch_file(path: string) {
       if (req.status == 200 && req.readyState == 4) {
         accept(req.response);
       } else if (req.status >= 400) {
-        reject(req.status, req.statusText);
+        reject(req.status);
       }
     };
     req.send();
@@ -608,7 +611,10 @@ class IntHash extends Array<number> {
   }
 
   //args after key, vals is array of integer values
-  set(key, vals) {
+  // IntHash intentionally shadows the polyfilled Array.prototype.set with its
+  // own (key, vals) hash-insert; the signatures are incompatible by design.
+  // @ts-expect-error override clash with the global Array.set augmentation
+  set(key: number, vals: number[]) {
     key = ~~key;
 
     const totelem = this.totelem;
@@ -648,7 +654,8 @@ class IntHash extends Array<number> {
     }
   }
 
-  forEach(cb, thisvar) {
+  // @ts-expect-error override clash with Array.prototype.forEach (custom hash iter)
+  forEach(cb: (key: number, vals: number[]) => void, thisvar?: object) {
     thisvar = thisvar == undefined ? this : thisvar;
 
     const totelem = this.totelem;
@@ -670,7 +677,7 @@ class IntHash extends Array<number> {
     }
   }
 
-  get(key) {
+  get(key: number) {
     key = ~~key;
 
     const totelem = this.totelem;
@@ -699,7 +706,7 @@ class IntHash extends Array<number> {
     return ret;
   }
 
-  has(key) {
+  has(key: number) {
     key = ~~key;
 
     const totelem = this.totelem;
@@ -749,7 +756,7 @@ const test_inthash = function () {
     //console.log(key, ""+vals);
     console.log(ihash.has(key), ihash.get(key), vals);
     c++;
-  }, this);
+  }, undefined);
 
   const json = JSON.stringify(ihash);
   console.log(json);
