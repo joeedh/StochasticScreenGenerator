@@ -534,6 +534,17 @@ class MaskGenerator {
     use_avg_dis = use_avg_dis == undefined ? false : use_avg_dis;
 
     max_lvl_perc = max_lvl_perc == undefined ? 1.0 : max_lvl_perc;
+    // These are read/written by the closure `callback` below, so they must be
+    // function-scoped (the var->let cleanup block-scoped them and broke the closure).
+    let i: number;
+    let j = 0;
+    let x = 0;
+    let y = 0;
+    let r1 = 0;
+    let searchrad = 0;
+    let sumx = 0;
+    let sumy = 0;
+    let sumtot = 0;
     //max_lvl_perc = DRAW_RESTRICT_LEVEL;
 
     //console.log("warning, default implementation");
@@ -551,18 +562,18 @@ class MaskGenerator {
     const hist = new Float64Array(255);
     hist.fill(0, 0, hist.length);
 
-    for (let i = 0; i < plen; i += PTOT) {
+    for (i = 0; i < plen; i += PTOT) {
       const gen = ps[i + PGEN] / maxgen;
       const ri = ~~(gen * 255 * 0.999999);
       hist[ri]++;
     }
 
     let sum = 0;
-    for (let i = 0; i < hist.length; i++) {
+    for (i = 0; i < hist.length; i++) {
       sum += hist[i];
       hist[i] = sum;
     }
-    for (let i = 0; i < hist.length; i++) {
+    for (i = 0; i < hist.length; i++) {
       hist[i] /= sum;
     }
 
@@ -633,10 +644,10 @@ class MaskGenerator {
 
     const totpoint = plen / PTOT;
 
-    for (let i = 0; i < plen; i += PTOT) {
-      const x = ps[i];
-      const y = ps[i + 1];
-      let r1 = ps[i + PR];
+    for (i = 0; i < plen; i += PTOT) {
+      x = ps[i];
+      y = ps[i + 1];
+      r1 = ps[i + PR];
       const gen1 = ps[i + PGEN];
       const hgen1 = ps[i + PD];
 
@@ -655,16 +666,15 @@ class MaskGenerator {
         f1 = hist[f1];
         r1 = Math.sqrt(1.0 / (2 * Math.sqrt(3) * totpoint * f1));
       } else {
-        f1 = gen1 / maxgen;
         r1 = r;
       }
 
-      const searchrad = r1 * searchfac;
-      const sumtot = 1;
-      let sumx = x;
-      let sumy = y;
+      searchrad = r1 * searchfac;
+      sumtot = 1;
+      sumx = x;
+      sumy = y;
 
-      for (let j = 0; j < _poffs.length; j++) {
+      for (j = 0; j < _poffs.length; j++) {
         const x1 = x + _poffs[j][0];
         const y1 = y + _poffs[j][1];
 
@@ -728,6 +738,19 @@ class MaskGenerator {
     speed: number | undefined = undefined,
     config: MaskConfig | undefined = undefined
   ) {
+    // These are read/written by the closure `callback` below, so they must be
+    // function-scoped (the var->let cleanup block-scoped them and broke the closure).
+    let i: number;
+    let j = 0;
+    let x = 0;
+    let y = 0;
+    let r1 = 0;
+    let mi1 = 0;
+    let gen1 = 0;
+    let searchrad = 0;
+    let sumx = 0;
+    let sumy = 0;
+    let sumtot = 0;
     use_avg_dis = use_avg_dis == undefined ? false : use_avg_dis;
 
     max_lvl_perc = max_lvl_perc == undefined ? 1.0 : max_lvl_perc;
@@ -748,18 +771,18 @@ class MaskGenerator {
     const hist = new Float64Array(255);
     hist.fill(0, 0, hist.length);
 
-    for (let i = 0; i < plen; i += PTOT) {
+    for (i = 0; i < plen; i += PTOT) {
       const gen = ps[i + PGEN] / maxgen;
       const ri = ~~(gen * 255 * 0.999999);
       hist[ri]++;
     }
 
     let sum = 0;
-    for (let i = 0; i < hist.length; i++) {
+    for (i = 0; i < hist.length; i++) {
       sum += hist[i];
       hist[i] = sum;
     }
-    for (let i = 0; i < hist.length; i++) {
+    for (i = 0; i < hist.length; i++) {
       hist[i] /= sum;
     }
 
@@ -837,13 +860,14 @@ class MaskGenerator {
 
     const totpoint = plen / PTOT;
 
-    for (let i = 0; i < plen; i += PTOT) {
-      const x = ps[i];
-      const y = ps[i + 1];
-      let r1 = ps[i + PR];
-      const mi1 = ps[i + PMASK];
-      const gen1 = ps[i + PGEN];
+    for (i = 0; i < plen; i += PTOT) {
+      x = ps[i];
+      y = ps[i + 1];
+      r1 = ps[i + PR];
+      mi1 = ps[i + PMASK];
+      gen1 = ps[i + PGEN];
       const hgen1 = ps[i + PD];
+      let f1 = 0;
 
       if (hgen1 != curgen && cf.RELAX_CURRENT_LEVEL) {
         continue;
@@ -856,7 +880,7 @@ class MaskGenerator {
       else r1 = Math.max(r1, r);
 
       if (cf.GEN_MASK) {
-        let f1 = ~~((gen1 / maxgen) * 255 * 0.99999);
+        f1 = ~~((gen1 / maxgen) * 255 * 0.99999);
         f1 = hist[f1];
         r1 = Math.sqrt(1.0 / (2 * Math.sqrt(3) * totpoint * f1));
       } else {
@@ -874,12 +898,12 @@ class MaskGenerator {
         r1 *= Math.sqrt(this.masks.length);
       }
 
-      const searchrad = r1 * searchfac;
-      const sumtot = 1;
-      let sumx = x;
-      let sumy = y;
+      searchrad = r1 * searchfac;
+      sumtot = 1;
+      sumx = x;
+      sumy = y;
 
-      for (let j = 0; j < _poffs.length; j++) {
+      for (j = 0; j < _poffs.length; j++) {
         const x1 = x + _poffs[j][0];
         const y1 = y + _poffs[j][1];
 
@@ -1060,7 +1084,7 @@ class MaskGenerator {
 
     d = ~~(d * (255 - off)) + off;
 
-    let color = ps[pi + PCLR];
+    color = ps[pi + PCLR];
     if (config.GEN_CMYK_MASK) {
       const r = ~~(d * CMYK[color & 3][0] * 255);
       const g = ~~(d * CMYK[color & 3][1] * 255);
@@ -1171,7 +1195,7 @@ class MaskGenerator {
     const mask = this.masks[mi].mask;
     const msize = this.masks[mi].mask_img.width;
     const maxgen = this.max_level();
-    let cf = this.config;
+    cf = this.config;
 
     for (let i = 0; i < grid.length; i++) {
       const ix = i % size;
