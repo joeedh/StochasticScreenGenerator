@@ -1,10 +1,11 @@
-lockfileVersion: "9.0"
+lockfileVersion: '9.0'
 
 settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
 importers:
+
   .:
     dependencies:
       pngjs:
@@ -12,25 +13,21 @@ importers:
         version: 3.4.0
       requirejs:
         specifier: ^2.3.6
-        version: 2.3.8
+        version: 2.3.7
 
 packages:
-  pngjs@3.4.0:
-    resolution:
-      {
-        integrity: sha512-NCrCHhWmnQklfH4MtJMRjZ2a8c80qXeMlQMv2uVp9ISJMTt562SbGd6n2oq0PaPgKm7Z6pL9E2UlLIhC+SHL3w==,
-      }
-    engines: { node: ">=4.0.0" }
 
-  requirejs@2.3.8:
-    resolution:
-      {
-        integrity: sha512-7/cTSLOdYkNBNJcDMWf+luFvMriVm7eYxp4BcFCsAX0wF421Vyce5SXP17c+Jd5otXKGNehIonFlyQXSowL6Mw==,
-      }
-    engines: { node: ">=0.4.0" }
+  pngjs@3.4.0:
+    resolution: {integrity: sha512-NCrCHhWmnQklfH4MtJMRjZ2a8c80qXeMlQMv2uVp9ISJMTt562SbGd6n2oq0PaPgKm7Z6pL9E2UlLIhC+SHL3w==}
+    engines: {node: '>=4.0.0'}
+
+  requirejs@2.3.7:
+    resolution: {integrity: sha512-DouTG8T1WanGok6Qjg2SXuCMzszOo0eHeH9hDZ5Y4x8Je+9JB38HdTLT4/VA8OaUhBa0JPVHJ0pyBkM1z+pDsw==}
+    engines: {node: '>=0.4.0'}
     hasBin: true
 
 snapshots:
+
   pngjs@3.4.0: {}
 
-  requirejs@2.3.8: {}
+  requirejs@2.3.7: {}
