@@ -5,7 +5,7 @@ import reportfunc from "./report.js";
 import * as ui from "./ui.js";
 var Class = util.Class;
 
-var _configs = [];
+var _configs: object[] = [];
 var generators: Array<typeof MaskGenerator> = [];
 
 let configMap = new Map();
@@ -48,7 +48,7 @@ var saveConfig = function (config_keys = getConfigKeys()): string {
     - implement raster
   */
 
-var Mask = class Mask {
+class Mask {
   maskid: number;
   points: number[];
   mask_image: ImageData | undefined;
@@ -108,7 +108,12 @@ var Mask = class Mask {
     }
   }
 
-  reset(config: MaskConfig, dimen: number, points: number[], mask_image: ImageData | undefined = undefined) {
+  reset(
+    config: MaskConfig,
+    dimen: number,
+    points: number[],
+    mask_image: ImageData | undefined = undefined
+  ) {
     this.config = config;
 
     //var msize = mask_image.width;
@@ -143,9 +148,13 @@ var Mask = class Mask {
 
     this.kdtree = new kdtree.KDTree([-2, -2, -2], [2, 2, 2]);
   }
-};
+}
 
-var MaskConfig = class MaskConfig {
+class MaskConfig {
+  // MaskConfig is a dynamic config bag: values are copied in by key
+  // (registerConfig / saveConfig iterate it) and algorithms read per-generator
+  // keys (curves, MASKOPT_*, etc.). The index signature models that.
+  [key: string]: any;
   SEED: number;
   RELAX_CURRENT_LEVEL: boolean;
   DRAW_ALL_MASKS: boolean;
@@ -180,7 +189,7 @@ var MaskConfig = class MaskConfig {
     this.TOTMASKS = 1;
   }
 
-  static registerConfig(cfg, cls: typeof MaskGenerator) {
+  static registerConfig(cfg: object, cls: typeof MaskGenerator) {
     configMap.set(cls, cfg);
 
     if (cls === undefined) {
@@ -205,7 +214,7 @@ var MaskConfig = class MaskConfig {
     return mc;
   }
 
-  static registerCurve(key: string, json) {
+  static registerCurve(key: string, json: any) {
     let curve;
 
     if (!(json instanceof ui.Curve)) {
@@ -261,9 +270,9 @@ var MaskConfig = class MaskConfig {
     this.ALLOW_OVERDRAW = ALLOW_OVERDRAW;
     this.SMALL_MASK = SMALL_MASK;
   }
-};
+}
 
-var MaskGenerator = class MaskGenerator {
+class MaskGenerator {
   static enumName: string;
   static order: number;
 
@@ -289,7 +298,7 @@ var MaskGenerator = class MaskGenerator {
   maskgrid: Int32Array;
   masksize: number;
 
-  constructor(appstate, dilute_small_mask: boolean) {
+  constructor(appstate?: any, dilute_small_mask?: boolean) {
     this.dilute_small_mask = dilute_small_mask == undefined ? true : dilute_small_mask;
 
     this.reset_i = 0;
@@ -701,7 +710,12 @@ var MaskGenerator = class MaskGenerator {
     this.raster();
   }
 
-  relax(use_avg_dis: boolean, max_lvl_perc: number, speed: number | undefined = undefined, config: MaskConfig | undefined = undefined) {
+  relax(
+    use_avg_dis: boolean,
+    max_lvl_perc: number,
+    speed: number | undefined = undefined,
+    config: MaskConfig | undefined = undefined
+  ) {
     if (config === undefined) {
       config = this.config;
     }
@@ -716,7 +730,13 @@ var MaskGenerator = class MaskGenerator {
     this.relax_intern(1, use_avg_dis, max_lvl_perc, speed, config);
   }
 
-  relax_intern(local_only: number, use_avg_dis: boolean, max_lvl_perc: number, speed: number | undefined = undefined, config: MaskConfig | undefined = undefined) {
+  relax_intern(
+    local_only: number,
+    use_avg_dis: boolean,
+    max_lvl_perc: number,
+    speed: number | undefined = undefined,
+    config: MaskConfig | undefined = undefined
+  ) {
     use_avg_dis = use_avg_dis == undefined ? false : use_avg_dis;
 
     max_lvl_perc = max_lvl_perc == undefined ? 1.0 : max_lvl_perc;
@@ -1414,7 +1434,7 @@ var MaskGenerator = class MaskGenerator {
 
     return this.kdtree;
   }
-};
+}
 
 var NullGenerator = class NullGenerator extends MaskGenerator {};
 

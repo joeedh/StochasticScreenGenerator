@@ -37,7 +37,7 @@ var _search2_tmp = new Vector3();
 
 let search_stack = new Int32Array(MAXDEPTH * 8);
 
-var KDTree = class KDTree {
+class KDTree {
   min: number[];
   max: number[];
   last_warn_time: number;
@@ -462,12 +462,7 @@ var KDTree = class KDTree {
   }
 
   //if callback returns true then the search will stop
-  search(
-    p: number[],
-    r: number,
-    callback: (id: number) => boolean | void,
-    thisvar?: object
-  ): void {
+  search(p: number[], r: number, callback: (id: number) => boolean | void, thisvar?: object): void {
     return this.search_2(p, r, callback, thisvar);
 
     let stop = false;
@@ -792,6 +787,6 @@ var KDTree = class KDTree {
 
     return this;
   }
-};
+}
 
 export { KDTree };
