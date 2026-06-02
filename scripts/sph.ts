@@ -537,7 +537,7 @@ const SPHGenerator = class SPHGenerator extends iface.MaskGenerator {
     }
   }
 
-  step(custom_steps?: number, noreport?: number): void {
+  step(custom_steps?: number, noreport?: boolean): void {
     const ctx = this.config;
 
     this.applyVelocity(ctx);

@@ -94,7 +94,7 @@ const TileOptGenerator = class TileOptGenerator extends sinterface.MaskGenerator
     return 10;
   }
 
-  step(custom_steps?: number, noreport?: number) {}
+  // (the real step() is defined below; this empty duplicate was removed)
 
   throw() {
     util.seed(0);

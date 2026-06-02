@@ -170,7 +170,7 @@ const VoidClusterGeneratorCMYK = class VoidClusterGeneratorCMYK extends MaskGene
 
   next_level() {}
 
-  get_visible_points(restrict: boolean, for_fft: boolean) {
+  get_visible_points(restrict: number, for_fft?: boolean) {
     const size = this.gridsize;
     let ps2 = super.get_visible_points(restrict, for_fft);
 
@@ -673,7 +673,7 @@ const VoidClusterGeneratorCMYK = class VoidClusterGeneratorCMYK extends MaskGene
     //console.log("start");
     const last = undefined;
     let mini2 = 0;
-    let minf = 1e17;
+    minf = 1e17;
     const seed = Math.random();
     const arr = [0, 0, 0, 0, 0, 0];
 

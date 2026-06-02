@@ -88,7 +88,7 @@ declare global {
   // mask generation flags
   var GEN_MASK: boolean;
   var GEN_CMYK_MASK: boolean;
-  var CMYK: boolean;
+  var CMYK: number[][];
   var USE_TONE_CURVE: boolean;
   var FFT_TARGETING: boolean;
 
@@ -110,8 +110,8 @@ declare global {
   // config object — overwhelmingly numeric)
   var VC_HIEARCHIAL_SCALE: number;
   var VC_FILTERWID: number;
-  var VOID_BAYER_MODE: number;
-  var VOID_HEX_MODE: number;
+  var VOID_BAYER_MODE: boolean;
+  var VOID_HEX_MODE: boolean;
   var SEARCHRAD: number;
   var SEARCHRAD2: number;
   var SEED: number;
@@ -141,7 +141,8 @@ declare global {
   var _appstate: any;
   var _util: any;
   var _fft_timer: number | undefined;
-  var _search_offs: number[][][];
+  // _search_offs[radius] = variant-set; each variant is a list of [x,y] offsets.
+  var _search_offs: number[][][][];
   var _poffs: number[][];
   var sin_table: { sin(s: number): number; cos(s: number): number; test(): void };
   var redraw_all: () => void;

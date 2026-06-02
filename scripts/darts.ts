@@ -124,7 +124,7 @@ const DartsGenerator = class DartsGenerator extends MaskGenerator {
     this.update_r();
     this._t++;
 
-    let r = this.r;
+    r = this.r;
     //*/
     //var r = this.r = this.start_r*t + this.final_r*(1.0-t);
     //var r = this.r = this.start_r*Math.pow(this.hmul, ~~(t*this.hsteps));
@@ -420,7 +420,7 @@ const DartsGenerator = class DartsGenerator extends MaskGenerator {
     let r = this.r;
     const final_r = this.final_r;
     const hlvl = this.hlvl;
-    let r = ps[pi + PR2];
+    r = ps[pi + PR2];
 
     if (Math.random() < 0.98) {
       //return;

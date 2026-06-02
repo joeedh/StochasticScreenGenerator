@@ -559,7 +559,7 @@ static int sample_bluenoise_mask(int x, int y) {
     window.open(url);
   }
 
-  step(custom_steps?: number, noreport?: number) {
+  step(custom_steps?: number, noreport?: boolean) {
     this.generator!.step.apply(this.generator, arguments);
   }
 

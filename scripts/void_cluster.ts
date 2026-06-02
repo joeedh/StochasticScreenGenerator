@@ -178,7 +178,7 @@ const VoidClusterGenerator = class VoidClusterGenerator extends MaskGenerator {
 
   next_level() {}
 
-  get_visible_points(restrict: boolean, for_fft: boolean) {
+  get_visible_points(restrict: number, for_fft?: boolean) {
     const size = this.gridsize;
     let ps2 = super.get_visible_points(restrict, for_fft);
 
@@ -220,7 +220,7 @@ const VoidClusterGenerator = class VoidClusterGenerator extends MaskGenerator {
     redraw_all();
   }
 
-  gen_initial_blue(cf: MaskConfig, dimen: number, appstate, mask_image: ImageData) {
+  gen_initial_blue(cf: MaskConfig, _dimen: number, appstate, mask_image: ImageData) {
     const midsize = this.midsize;
     const dimen = this.dimen;
     const midr = this.start_r;
@@ -1005,7 +1005,7 @@ const VoidClusterGenerator = class VoidClusterGenerator extends MaskGenerator {
     //console.log("start");
     const last = undefined;
     let mini2 = 0;
-    let minf = 1e17;
+    minf = 1e17;
     const arr = [0, 0, 0, 0, 0, 0];
 
     mini2 = 0;

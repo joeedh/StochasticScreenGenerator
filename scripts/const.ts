@@ -119,7 +119,7 @@ const PointRecord = {
 };
 //put in global namespace
 for (const k in PointRecord) {
-  window[k] = PointRecord[k];
+  window[k] = (PointRecord as Record<string, number>)[k];
 }
 
 window.DRAW_OFFS = false;
@@ -209,7 +209,7 @@ window._poffs = [
 ];
 
 const save = function () {
-  const ret = {};
+  const ret: Record<string, unknown> = {};
 
   for (const cfg of _configs) {
     for (const k in cfg) {
@@ -223,7 +223,7 @@ const save = function () {
 
   return ret;
 };
-const load = function (obj: object) {
+const load = function (obj: Record<string, unknown>) {
   for (const k in obj) {
     let v = obj[k];
 
@@ -264,7 +264,10 @@ const EditableCurve = class EditableCurve {
   }
 };
 //note: don't call this directly, call interface.MaskConfig.registerConfig!
-const registerConfig = function (cfg: object, MaskConfigCls) {
+const registerConfig = function (
+  cfg: Record<string, unknown>,
+  MaskConfigCls: { registerCurve(key: string, json: unknown): void }
+) {
   _configs.push(cfg);
 
   //need to refactor config system

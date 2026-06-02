@@ -58,8 +58,6 @@ const saasin = function saasin(fac: number) {
 };
 const HasCSSMatrix = false;
 const HasCSSMatrixCopy = false;
-let M_SQRT2 = Math.sqrt(2.0);
-let FLT_EPSILON = 2.22e-16;
 class internal_matrix {
   m11 = 0.0;
   m12 = 0.0;

@@ -159,12 +159,12 @@ class MaskConfig {
   CURRENT_MASK: number;
   TOTMASKS: number;
   USE_TONE_CURVE: boolean;
-  CMYK: boolean;
+  CMYK: number[][];
   GEN_MASK: boolean;
   FFT_TARGETING: boolean;
   LARGE_MASK_NONZERO_OFFSET: number;
   RELAX_SPEED: number;
-  VOID_HEX_MODE: number;
+  VOID_HEX_MODE: boolean;
   GEN_CMYK_MASK: boolean;
   TILABLE: boolean;
   LIMIT_DISTANCE: boolean;
@@ -187,7 +187,7 @@ class MaskConfig {
     this.TOTMASKS = 1;
   }
 
-  static registerConfig(cfg: object, cls: typeof MaskGenerator) {
+  static registerConfig(cfg: Record<string, unknown>, cls: typeof MaskGenerator) {
     configMap.set(cls, cfg);
 
     if (cls === undefined) {
@@ -278,7 +278,7 @@ class MaskGenerator {
   reset_i: number;
   masks: Array<InstanceType<typeof Mask>>;
   appstate: AppState;
-  colors: boolean;
+  colors: number[][];
   config: MaskConfig;
   encode_new_offsets: boolean;
   skip_point_draw: boolean;
@@ -358,7 +358,7 @@ class MaskGenerator {
 
   static build_ui(gui) {}
 
-  get_visible_points(restrict: number, for_fft: boolean, invert: boolean): number[] {
+  get_visible_points(restrict: number, for_fft?: boolean, invert?: boolean): number[] {
     const ps2 = [];
     const ps = this.points;
     const maxlvl = this.max_level();
@@ -984,7 +984,7 @@ class MaskGenerator {
     return false;
   }
 
-  step(custom_steps?: number, noreport?: number) {}
+  step(custom_steps?: number, noreport?: boolean) {}
 
   current_level(): number {
     throw new Error("current_level(): implement me!");
