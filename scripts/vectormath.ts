@@ -7,7 +7,6 @@ import * as util from "./util.js";
       pow=Math.pow, sqrt=Math.sqrt, floor=Math.floor, ceil=Math.ceil,
       min=Math.min, max=Math.max, PI=Math.PI, E=2.718281828459045;
 
-  var Class = util.Class;
   var M_SQRT2=Math.sqrt(2.0);
   var FLT_EPSILON=2.22e-16;
   var DOT_NORM_SNAP_LIMIT = 0.00000000001;
@@ -860,48 +859,66 @@ import * as util from "./util.js";
 
   
   
-  var BaseVector = Class(Array, [
-    function constructor() {
-      Array.call(this);
-      
+  class BaseVector {
+    [i: number]: number;
+    length: number;
+
+    // eval-generated onto the prototype by inherit() below; declared so the
+    // subclasses and BaseVector's own methods type-check without runtime code.
+    declare zero: () => this;
+    declare negate: () => this;
+    declare combine: (b: ArrayLike<number>, u: number, v: number) => this;
+    declare interp: (b: ArrayLike<number>, t: number) => this;
+    declare add: (b: ArrayLike<number>) => this;
+    declare addFac: (b: ArrayLike<number>, f: number) => this;
+    declare fract: () => this;
+    declare sub: (b: ArrayLike<number>) => this;
+    declare mul: (b: ArrayLike<number>) => this;
+    declare div: (b: ArrayLike<number>) => this;
+    declare mulScalar: (b: number) => this;
+    declare divScalar: (b: number) => this;
+    declare addScalar: (b: number) => this;
+    declare subScalar: (b: number) => this;
+    declare ceil: () => this;
+    declare floor: () => this;
+    declare abs: () => this;
+    declare min: () => this;
+    declare max: () => this;
+    declare clamp: (min: number, max: number) => this;
+    declare vectorDistance: (b: ArrayLike<number>) => number;
+    declare vectorDotDistance: (b: ArrayLike<number>) => number;
+    // overridden per-subclass
+    declare dot: (b: ArrayLike<number>) => number;
+
+    constructor() {
+      this.length = 0;
       //this.xyzw = this.init_swizzle(4);
       //this.xyz = this.init_swizzle(3);
       //this.xy = this.init_swizzle(2);
-    },
-    
-    function load(data) {
+    }
+
+    *[Symbol.iterator](): Generator<number> {
+      for (var i = 0; i < this.length; i++) yield this[i];
+    }
+
+    load(data: ArrayLike<number>): this {
       throw new Error("Implement me!");
-    },
-    
-    function init_swizzle(size) {
-      var ret = {};
-      var cls = size == 4 ? Vector4 : (size == 3 ? Vector3 : Vector2);
-      
-      for (var k in cls.prototype) {
-        var v = cls.prototype[k];
-        if (typeof v != "function" && !(v instanceof Function))
-          continue;
-        
-        ret[k] = v.bind(this);
-      }
-      
-      return ret;
-    },
-    
-    function vectorLength() {
+    }
+
+    vectorLength(): number {
       return sqrt(this.dot(this));
-    },
-    
-    function normalize() {
+    }
+
+    normalize(): this {
       var l = this.vectorLength();
       if (l > 0.00000001) {
         this.mulScalar(1.0/l);
       }
-      
+
       return this;
-    },
-    
-    Class.static(function inherit(cls, vectorsize) {
+    }
+
+    static inherit(cls: typeof BaseVector, vectorsize: number) {
       make_norm_safe_dot(cls);
      
      var f;
@@ -967,13 +984,14 @@ import * as util from "./util.js";
         cls.prototype[k] = f;
         //console.log(k, f);
       }
-    })
-  ]);
+    }
+  }
+  util.registerClass(BaseVector);
 
-  var Vector4 = util.Class(BaseVector, [
-    function constructor(data) {
-      BaseVector.call(this);
-      
+  class Vector4 extends BaseVector {
+    constructor(data?: ArrayLike<number>) {
+      super();
+
       if (arguments.length > 1) {
         throw new Error("unexpected argument");
       }
@@ -984,25 +1002,25 @@ import * as util from "./util.js";
       if (data != undefined) {
         this.load(data);
       }
-    },
-    
-    function load(data) {
-      if (data == undefined) 
+    }
+
+    load(data?: ArrayLike<number>): this {
+      if (data == undefined)
         return this;
-      
+
       this[0] = data[0];
       this[1] = data[1];
       this[2] = data[2];
       this[3] = data[3];
-      
-      return this;
-    },
-    
-    function dot(b) {
-      return this[0]*b[0] + this[1]*b[1] + this[2]*b[2] + this[3]*b[3];
-    },
 
-    function mulVecQuat(q) {
+      return this;
+    }
+
+    dot(b: ArrayLike<number>): number {
+      return this[0]*b[0] + this[1]*b[1] + this[2]*b[2] + this[3]*b[3];
+    }
+
+    mulVecQuat(q: ArrayLike<number>): this {
       var t0=-this[1]*this[0]-this[2]*this[1]-this[3]*this[2];
       var t1=this[0]*this[0]+this[2]*this[2]-this[3]*this[1];
       var t2=this[0]*this[1]+this[3]*this[0]-this[1]*this[2];
@@ -1014,11 +1032,11 @@ import * as util from "./util.js";
       this[2] = t0*-this[3]+this[2]*this[0]-this[0]*this[2]+this[1]*this[1];
       this[0] = t1;
       this[1] = t2;
-      
-      return this;
-    },
 
-    function multVecMatrix(matrix) {
+      return this;
+    }
+
+    multVecMatrix(matrix: Matrix4): number {
       var x=this[0];
       var y=this[1];
       var z=this[2];
@@ -1028,21 +1046,21 @@ import * as util from "./util.js";
       this[2] = matrix.$matrix.m43+x*matrix.$matrix.m13+y*matrix.$matrix.m23+z*matrix.$matrix.m33+w*matrix.$matrix.m43;
       this[3] = w*matrix.$matrix.m44+x*matrix.$matrix.m14+y*matrix.$matrix.m24+z*matrix.$matrix.m34;
       return w;
-    },
-    
-    function cross(v) {
+    }
+
+    cross(v: ArrayLike<number>): this {
       var x = this[1]*v[2] - this[2]*v[1];
       var y = this[2]*v[0] - this[0]*v[2];
       var z = this[0]*v[1] - this[1]*v[0];
-      
+
       this[0] = x;
       this[1] = y;
       this[2] = z;
-      
+
       return this;
-    },
-    
-    function preNormalizedAngle(v2) {
+    }
+
+    preNormalizedAngle(v2: ArrayLike<number>): number {
       if (this.dot(v2)<0.0) {
           var vec=new Vector4();
           vec[0] = -v2[0];
@@ -1051,62 +1069,63 @@ import * as util from "./util.js";
           vec[3] = -v2[3];
           return Math.pi-2.0*saasin(vec.vectorDistance(this)/2.0);
       }
-      else 
+      else
         return 2.0*saasin(v2.vectorDistance(this)/2.0);
     }
-  ]);
+  }
+  util.registerClass(Vector4);
 
   var _v3nd_n1_normalizedDot, _v3nd_n2_normalizedDot;
   var _v3nd4_n1_normalizedDot4, _v3nd4_n2_normalizedDot4;
 
-  var Vector3 = util.Class(BaseVector, [
-    function constructor(data) {
-      BaseVector.call(this);
-      
+  class Vector3 extends BaseVector {
+    constructor(data?: ArrayLike<number>) {
+      super();
+
       if (arguments.length > 1) {
         throw new Error("unexpected argument");
       }
-      
+
       this.length = 3;
       this[0] = this[1] = this[2] = 0.0;
-      
+
       if (data != undefined) {
         this.load(data);
       }
-    },
-    
-    function load(data) {
-      if (data == undefined) 
+    }
+
+    load(data?: ArrayLike<number>): this {
+      if (data == undefined)
         return this;
-      
+
       this[0] = data[0];
       this[1] = data[1];
       this[2] = data[2];
-      
+
       return this;
-    },
-    
-    function dot(b) {
+    }
+
+    dot(b: ArrayLike<number>): number {
       return this[0]*b[0] + this[1]*b[1] + this[2]*b[2];
-    },
-    
-    function normalizedDot(v) {
+    }
+
+    normalizedDot(v: ArrayLike<number>): number {
       $_v3nd_n1_normalizedDot.load(this);
       $_v3nd_n2_normalizedDot.load(v);
       $_v3nd_n1_normalizedDot.normalize();
       $_v3nd_n2_normalizedDot.normalize();
       return $_v3nd_n1_normalizedDot.dot($_v3nd_n2_normalizedDot);
-    },
+    }
 
     //normalizedDot4
-    Class.static(function normalizedDot4(v1, v2, v3, v4) {
+    static normalizedDot4(v1: ArrayLike<number>, v2: ArrayLike<number>, v3: ArrayLike<number>, v4: ArrayLike<number>): number {
       $_v3nd4_n1_normalizedDot4.load(v2).sub(v1).normalize();
       $_v3nd4_n2_normalizedDot4.load(v4).sub(v3).normalize();
-      
-      return $_v3nd4_n1_normalizedDot4.dot($_v3nd4_n2_normalizedDot4);
-    }),
 
-    function multVecMatrix(matrix, ignore_w) {
+      return $_v3nd4_n1_normalizedDot4.dot($_v3nd4_n2_normalizedDot4);
+    }
+
+    multVecMatrix(matrix: Matrix4, ignore_w?: boolean): number {
       if (ignore_w==undefined) {
           ignore_w = false;
       }
@@ -1123,25 +1142,25 @@ import * as util from "./util.js";
           this[2]/=w;
       }
       return w;
-    },
-    
-    function cross(v) {
+    }
+
+    cross(v: ArrayLike<number>): this {
       var x = this[1]*v[2] - this[2]*v[1];
       var y = this[2]*v[0] - this[0]*v[2];
       var z = this[0]*v[1] - this[1]*v[0];
-      
+
       this[0] = x;
       this[1] = y;
       this[2] = z;
-      
+
       return this;
-    },
+    }
 
     //axis is optional, 0
-    function rot2d(A, axis) {
+    rot2d(A: number, axis?: number): this {
       var x = this[0];
       var y = this[1];
-      
+
       if (axis == 1) {
         this[0] = x * cos(A) + y*sin(A);
         this[1] = y * cos(A) - x*sin(A);
@@ -1149,11 +1168,11 @@ import * as util from "./util.js";
         this[0] = x * cos(A) - y*sin(A);
         this[1] = y * cos(A) + x*sin(A);
       }
-      
+
       return this;
-    },
-   
-    function preNormalizedAngle(v2) {
+    }
+
+    preNormalizedAngle(v2: ArrayLike<number>): number {
       if (this.dot(v2)<0.0) {
           var vec=new Vector3();
           vec[0] = -v2[0];
@@ -1161,43 +1180,44 @@ import * as util from "./util.js";
           vec[2] = -v2[2];
           return Math.pi-2.0*saasin(vec.vectorDistance(this)/2.0);
       }
-      else 
+      else
         return 2.0*saasin(v2.vectorDistance(this)/2.0);
     }
-  ]);
+  }
+  util.registerClass(Vector3);
 
 
-  var Vector2 = Class(BaseVector, [
-    function constructor(data) {
-      BaseVector.call(this);
-      
+  class Vector2 extends BaseVector {
+    constructor(data?: ArrayLike<number>) {
+      super();
+
       if (arguments.length > 1) {
         throw new Error("unexpected argument");
       }
-      
+
       this.length = 2;
       this[0] = this[1] = this[2] = 0.0;
-      
+
       if (data != undefined) {
         this.load(data);
       }
-    },
-    
-    function load(data) {
-      if (data == undefined) 
+    }
+
+    load(data?: ArrayLike<number>): this {
+      if (data == undefined)
         return this;
-      
+
       this[0] = data[0];
       this[1] = data[1];
-      
+
       return this;
-    },
-    
+    }
+
     //axis is optional, 0
-    function rot2d(A, axis) {
+    rot2d(A: number, axis?: number): this {
       var x = this[0];
       var y = this[1];
-      
+
       if (axis == 1) {
         this[0] = x * cos(A) + y*sin(A);
         this[1] = y * cos(A) - x*sin(A);
@@ -1205,15 +1225,15 @@ import * as util from "./util.js";
         this[0] = x * cos(A) - y*sin(A);
         this[1] = y * cos(A) + x*sin(A);
       }
-      
+
       return this;
-    },
-    
-    function dot(b) {
+    }
+
+    dot(b: ArrayLike<number>): number {
       return this[0]*b[0] + this[1]*b[1] + this[2]*b[2];
-    },
-    
-    function mulVecQuat(q) {
+    }
+
+    mulVecQuat(q: ArrayLike<number>): this {
       var t0=-this[1]*this[0]-this[2]*this[1]-this[3]*this[2];
       var t1=this[0]*this[0]+this[2]*this[2]-this[3]*this[1];
       var t2=this[0]*this[1]+this[3]*this[0]-this[1]*this[2];
@@ -1225,10 +1245,11 @@ import * as util from "./util.js";
       this[2] = t0*-this[3]+this[2]*this[0]-this[0]*this[2]+this[1]*this[1];
       this[0] = t1;
       this[1] = t2;
-      
+
       return this;
     }
-  ]);
+  }
+  util.registerClass(Vector2);
 
   var Quat = class Quat extends Vector4 {
     makeUnitQuat() {
